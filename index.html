@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>БАЗА КОДА × ИИ — Интерактивная панель обучения HTML, CSS, JS</title>
+  <meta name="description" content="Личная панель обучения HTML, CSS, JS, Chrome DevTools и работе с ИИ-агентами (Gemini + NotebookLM + Antigravity IDE) с сохранением прогресса.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090b10;
+      --bg-elev: #11141d;
+      --bg-card: #151924;
+      --bg-card-hover: #1a2030;
+      --bg-code: #0d1018;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(212, 175, 95, 0.34);
+      --text: #eef1f7;
+      --text-muted: #98a3b8;
+      --text-faint: #677389;
+      --gold: #d4af5f;
+      --gold-bright: #ecd08d;
+      --gold-soft: rgba(212, 175, 95, 0.13);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f5f6f8;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-code: #f1f4f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(180, 132, 34, 0.40);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-faint: #64748b;
+      --gold: #a97a16;
+      --gold-bright: #8a610c;
+      --gold-soft: rgba(180, 132, 34, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.11);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.11);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.11);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(800px circle at 15% -10%, rgba(212, 175, 95, 0.10), transparent 60%),
+        radial-gradient(650px circle at 85% 0%, rgba(56, 189, 248, 0.08), transparent 55%);
+    }
+    html[data-theme="light"] body::before {
+      background:
+        radial-gradient(700px circle at 15% -10%, rgba(180, 132, 34, 0.08), transparent 55%),
+        radial-gradient(650px circle at 85% 0%, rgba(2, 132, 199, 0.06), transparent 55%);
+    }
+
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    input, textarea { font-family: inherit; color: inherit; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--gold-bright);
+    }
+    html[data-theme="light"] code { color: #9a3412; }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    /* TOP HEADER */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(9, 11, 16, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand__badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), #f3dfa6);
+      color: #090b10;
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(212, 175, 95, 0.25);
+    }
+    .brand__title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand__sub { font-size: 12px; color: var(--text-muted); }
+
+    .topbar__actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+      text-decoration: none !important;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--border-strong); background: var(--bg-card-hover); }
+    .btn:active { transform: translateY(0); }
+    .btn--gold {
+      background: var(--gold);
+      color: #090b10;
+      border-color: transparent;
+    }
+    html[data-theme="light"] .btn--gold { color: #ffffff; }
+    .btn--gold:hover { background: var(--gold-bright); border-color: transparent; color: #090b10; }
+    html[data-theme="light"] .btn--gold:hover { color: #ffffff; }
+    .btn--emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .btn--emerald:hover { background: rgba(52, 211, 153, 0.24); border-color: var(--emerald); }
+    .btn--sky {
+      background: var(--sky-soft);
+      color: var(--sky);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .btn--sky:hover { background: rgba(56, 189, 248, 0.22); border-color: var(--sky); }
+    .btn--violet {
+      background: var(--violet-soft);
+      color: var(--violet);
+      border-color: rgba(167, 139, 250, 0.32);
+    }
+    .btn--violet:hover { background: rgba(167, 139, 250, 0.22); border-color: var(--violet); }
+    .btn--rose {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.32);
+    }
+    .btn--sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn--icon { width: 36px; height: 36px; padding: 0; }
+    .btn.is-copied {
+      background: var(--emerald) !important;
+      color: #06140f !important;
+      border-color: var(--emerald) !important;
+    }
+
+    /* TABS NAV */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 0 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--bg-card); }
+    .tab-btn.is-active {
+      color: var(--gold-bright);
+      background: var(--gold-soft);
+      border-color: var(--border-strong);
+    }
+    html[data-theme="light"] .tab-btn.is-active { color: var(--gold); }
+
+    /* MAIN CONTENT */
+    .main { padding: 24px 0 72px; }
+    .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+    .tab-panel.is-active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* HERO PROGRESS CARD */
+    .hero-progress {
+      background: linear-gradient(145deg, var(--bg-card), var(--bg-elev));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .hero-progress__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .hero-progress__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .hero-progress__title {
+      font-size: clamp(20px, 3vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .hero-progress__sub { font-size: 14px; color: var(--text-muted); max-width: 680px; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 780px) { .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stat-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat-box__label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-box__val { font-size: 20px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+    .stat-box__val--gold { color: var(--gold-bright); }
+    .stat-box__val--emerald { color: var(--emerald); }
+    .stat-box__val--sky { color: var(--sky); }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--emerald));
+      transition: width 0.35s ease;
+    }
+    .hero-progress__foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .next-stop-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+    .next-stop-box strong { color: var(--text); }
+
+    /* CONTROLS BAR */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+    .search-input:focus { border-color: var(--gold); }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-faint);
+      pointer-events: none;
+      font-size: 14px;
+    }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .pill-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .pill-btn.is-active { background: var(--gold-soft); color: var(--gold-bright); border-color: var(--border-strong); }
+    html[data-theme="light"] .pill-btn.is-active { color: var(--gold); }
+
+    /* PHASE CARDS */
+    .phase-list { display: flex; flex-direction: column; gap: 14px; }
+    .phase-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+    .phase-card.is-complete { border-color: rgba(52, 211, 153, 0.38); }
+    .phase-card.is-current { border-color: var(--border-strong); box-shadow: 0 0 0 1px rgba(212, 175, 95, 0.16); }
+
+    .phase-head {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .phase-head__row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .phase-head__left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1 1 300px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .phase-toggle-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-code);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+    .phase-card.is-open .phase-toggle-arrow { transform: rotate(90deg); color: var(--gold); border-color: var(--border-strong); }
+
+    .phase-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge--gold { background: var(--gold-soft); color: var(--gold-bright); }
+    html[data-theme="light"] .badge--gold { color: var(--gold); }
+    .badge--emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge--sky { background: var(--sky-soft); color: var(--sky); }
+    .badge--violet { background: var(--violet-soft); color: var(--violet); }
+    .badge--rose { background: var(--rose-soft); color: var(--rose); }
+
+    .phase-title { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+    .phase-goal { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+    .phase-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .phase-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .phase-progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-code);
+      overflow: hidden;
+    }
+    .phase-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--emerald));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .phase-progress-text {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .phase-body {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 14px 18px 18px;
+    }
+    .phase-card.is-open .phase-body { display: block; }
+
+    /* PROMPT PREVIEW INSIDE PHASE */
+    .prompt-drawer {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .prompt-drawer__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .prompt-drawer__head:hover { color: var(--text); }
+    .prompt-drawer__content {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .prompt-drawer.is-open .prompt-drawer__content { display: block; }
+    .prompt-pre {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .prompt-drawer .prompt-pre { border: none; padding: 12px 0 0; max-height: 280px; }
+
+    /* CHECKLIST ITEMS */
+    .items-list { display: flex; flex-direction: column; gap: 7px; }
+    .item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .item-row:hover { border-color: rgba(255, 255, 255, 0.18); background: var(--bg-card-hover); }
+    html[data-theme="light"] .item-row:hover { border-color: rgba(15, 23, 42, 0.22); }
+    .item-row.is-checked {
+      background: rgba(52, 211, 153, 0.05);
+      border-color: rgba(52, 211, 153, 0.24);
+    }
+    .item-row.is-next {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(212, 175, 95, 0.25);
+    }
+    .item-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--text-faint);
+      background: transparent;
+      cursor: pointer;
+      margin-top: 1px;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+    .item-check:hover { border-color: var(--gold); }
+    .item-check:checked {
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+    .item-check:checked::after {
+      content: "✓";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #05140e;
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .item-main { flex: 1; min-width: 0; cursor: pointer; }
+    .item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+    .item-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      background: var(--gold-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    .item-row.is-checked .item-num { background: var(--emerald-soft); color: var(--emerald); }
+    .item-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .item-row.is-checked .item-title { text-decoration: line-through; color: var(--text-muted); }
+    .item-desc { font-size: 13px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+    .item-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .doc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--sky-soft);
+      color: var(--sky);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .doc-pill:hover { text-decoration: none; background: rgba(56, 189, 248, 0.22); }
+
+    .phase-footer-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    /* GENERIC CARDS / GRIDS FOR OTHER TABS */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .section-card__title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .section-card__lead { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .info-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .info-box--gold { border-color: var(--border-strong); }
+    .info-box--emerald { border-color: rgba(52, 211, 153, 0.35); }
+    .info-box--sky { border-color: rgba(56, 189, 248, 0.35); }
+    .info-box--violet { border-color: rgba(167, 139, 250, 0.35); }
+    .info-box--rose { border-color: rgba(251, 113, 133, 0.35); }
+    .info-box h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+    .info-box p, .info-box li { font-size: 13.5px; color: var(--text-muted); }
+    .info-box ul, .info-box ol { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .info-box strong { color: var(--text); }
+
+    /* SHORTCUTS TABLE */
+    .kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-bright);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+    html[data-theme="light"] .kbd { color: var(--gold); box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08); }
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+    .shortcut-desc { font-size: 13.5px; color: var(--text-muted); }
+    .shortcut-desc strong { color: var(--text); display: block; font-size: 14px; }
+
+    /* GOOD VS BAD TABLE */
+    .compare-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 720px) { .compare-row { grid-template-columns: 1fr; } }
+    .bad-box {
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--rose-soft);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      font-size: 13.5px;
+    }
+    .good-box {
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      font-size: 13.5px;
+    }
+    .bad-box b { color: var(--rose); display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; }
+    .good-box b { color: var(--emerald); display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; }
+
+    /* PROMPT BLOCK CARDS */
+    .prompt-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .prompt-card--highlight { border-color: var(--border-strong); background: linear-gradient(180deg, rgba(212, 175, 95, 0.06), var(--bg-elev)); }
+    .prompt-card__head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .prompt-card__title { font-size: 15.5px; font-weight: 700; }
+    .prompt-card__sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .prompt-card__btns { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    /* FORGOT.TXT SCRATCHPAD */
+    .forgot-input-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .forgot-input {
+      flex: 1 1 260px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-code);
+      font-size: 14px;
+      outline: none;
+    }
+    .forgot-input:focus { border-color: var(--gold); }
+    .forgot-textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-code);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .forgot-textarea:focus { border-color: var(--gold); }
+
+    /* BINDINGS DIAGRAM */
+    .binding-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .binding-arrow { color: var(--gold); font-weight: 800; font-size: 16px; }
+
+    /* MODAL BACKUP */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal-box__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--emerald);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: toastIn 0.22s ease;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* EMPTY SEARCH */
+    .empty-msg {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* RESPONSIVE TWEAKS */
+    @media (max-width: 680px) {
+      .topbar { position: static; }
+      .topbar__inner { gap: 10px; }
+      .brand__sub { display: none; }
+      .hero-progress { padding: 16px; }
+      .phase-head, .phase-body { padding-left: 14px; padding-right: 14px; }
+      .section-card { padding: 16px; }
+      .toast-container { left: 14px; right: 14px; bottom: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="container">
+      <div class="topbar__inner">
+        <div class="brand">
+          <div class="brand__badge">&lt;/&gt;</div>
+          <div>
+            <div class="brand__title">БАЗА КОДА × ИИ</div>
+            <div class="brand__sub">HTML · CSS · JS · DevTools · Gemini + Antigravity IDE</div>
+          </div>
+        </div>
+
+        <div class="topbar__actions">
+          <a class="btn btn--violet btn--sm" href="https://notebooklm.google.com/" target="_blank" rel="noopener">📓 NotebookLM</a>
+          <a class="btn btn--sky btn--sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Gemini</a>
+          <button class="btn btn--sm" id="backupBtn" type="button" title="Сохранить или восстановить прогресс">💾 Память</button>
+          <button class="btn btn--icon btn--sm" id="themeToggle" type="button" title="Переключить тему" aria-label="Переключить тему">🌙</button>
+        </div>
+      </div>
+
+      <nav class="tabs-bar" role="tablist" aria-label="Разделы панели">
+        <button class="tab-btn is-active" data-tab="roadmap" role="tab" aria-selected="true" type="button">🗺️ План обучения</button>
+        <button class="tab-btn" data-tab="tactics" role="tab" aria-selected="false" type="button">⚡ Тактика: Gemini + Antigravity</button>
+        <button class="tab-btn" data-tab="prompts" role="tab" aria-selected="false" type="button">🧠 Инструкция и Промпты</button>
+        <button class="tab-btn" data-tab="cheatsheet" role="tab" aria-selected="false" type="button">🛠️ Шпаргалка и DevTools</button>
+        <button class="tab-btn" data-tab="exam" role="tab" aria-selected="false" type="button">🏆 Экзамен и Забыл.txt</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- =========================================================
+           TAB 1: ROADMAP & CHECKLIST
+      ========================================================== -->
+      <section class="tab-panel is-active" id="tab-roadmap">
+        <div class="hero-progress">
+          <div class="hero-progress__top">
+            <div>
+              <div class="hero-progress__eyebrow">🎯 Твой личный трекер прогресса (сохраняется автоматически)</div>
+              <h1 class="hero-progress__title">От 0% в коде → к уверенному сборщику сайтов с ИИ</h1>
+              <p class="hero-progress__sub">
+                9 фаз · 75 практических пунктов на базе реальных проектов <code>carz3 site</code> и <code>carz3 catalog</code>.
+                Отмечай галочки после каждого шага — панель помнит, где ты остановился.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn--gold" id="jumpNextBtn" type="button">🎯 Где я остановился</button>
+              <button class="btn" id="copyFirstMsgBtn" type="button">📋 Промпт №1 (Старт)</button>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-box__label">Пройдено пунктов</div>
+              <div class="stat-box__val stat-box__val--emerald" id="statDone">0 / 75</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box__label">Общий прогресс</div>
+              <div class="stat-box__val stat-box__val--gold" id="statPercent">0%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box__label">Закрыто фаз</div>
+              <div class="stat-box__val stat-box__val--sky" id="statPhases">0 / 9</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box__label">Текущая фаза</div>
+              <div class="stat-box__val" id="statCurrentPhase">Фаза 0</div>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="overallProgressFill"></div>
+          </div>
+
+          <div class="hero-progress__foot">
+            <div class="next-stop-box" id="nextStopText">
+              <span>👉 Следующий пункт: <strong>#01 — Как устроен любой сайт</strong></span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn--sm" id="expandAllBtn" type="button">Развернуть все</button>
+              <button class="btn btn--sm" id="collapseAllBtn" type="button">Свернуть все</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="search" class="search-input" id="roadmapSearch" placeholder="Найти пункт (например: Flexbox, консоль, Ctrl+F, фильтр...)">
+          </div>
+          <div class="filter-pills">
+            <button class="pill-btn is-active" data-filter="all" type="button">Все (75)</button>
+            <button class="pill-btn" data-filter="todo" type="button">Осталось</button>
+            <button class="pill-btn" data-filter="done" type="button">Пройдено</button>
+          </div>
+        </div>
+
+        <div class="phase-list" id="phaseList"></div>
+      </section>
+
+      <!-- =========================================================
+           TAB 2: TACTICS (GEMINI + NOTEBOOKLM + ANTIGRAVITY)
+      ========================================================== -->
+      <section class="tab-panel" id="tab-tactics">
+        <div class="section-card">
+          <h2 class="section-card__title">⚡ Идеальная связка: как выжать максимум из 3–6 аккаунтов Gemini и 1 Antigravity Pro</h2>
+          <p class="section-card__lead">
+            Главная ошибка новичков — спрашивать базовую теорию прямо у агента Antigravity и за 2 часа сжечь недельный лимит Pro.
+            Ниже — боевая тактика, при которой у тебя почти бесконечный лимит на обучение и полная мощь агента на реальный код.
+          </p>
+
+          <div class="grid-3">
+            <div class="info-box info-box--violet">
+              <h3>📓 NotebookLM + ✨ Gemini (3–6 акк.)</h3>
+              <span class="badge badge--violet" style="margin-bottom:8px;">Роль: Учитель 24/7</span>
+              <p><strong>Что делаем здесь (90% обучения):</strong></p>
+              <ul>
+                <li>Проходим все фазы по <code>БАЗА_КОДА.txt</code> с подробными примерами по <code>carz3</code>.</li>
+                <li>Задаём любые «глупые» вопросы — хоть 100 раз подряд, пока не станет ясно.</li>
+                <li>Просим объяснить любой непонятный кусок кода.</li>
+                <li>Придумываем фейк-компании, тексты и ТЗ для сайтов.</li>
+                <li>Разбираем файл <code>Забыл.txt</code> и получаем Финального Босса.</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--gold">
+              <h3>💻 Antigravity IDE (Редактор кода)</h3>
+              <span class="badge badge--gold" style="margin-bottom:8px;">Роль: Твой верстак (0 лимитов!)</span>
+              <p><strong>Что делаем руками (бесплатно):</strong></p>
+              <ul>
+                <li>Открываем папку <code>Обучение</code> (внутри <code>carz3 site</code> и <code>carz3 catalog</code>).</li>
+                <li>Ищем блоки через <code>Ctrl + F</code> и <code>Ctrl + Shift + F</code>.</li>
+                <li>Пишем учебные HTML/CSS/JS файлы и правки руками.</li>
+                <li>Открываем результат в Chrome, жмём <code>F12</code>, смотрим Консоль и Мобилку (<code>Ctrl+Shift+M</code>).</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--emerald">
+              <h3>🤖 Antigravity Agent (1 Pro акк.)</h3>
+              <span class="badge badge--emerald" style="margin-bottom:8px;">Роль: Старший разраб (береги!)</span>
+              <p><strong>Зовём ТОЛЬКО по делу:</strong></p>
+              <ul>
+                <li>«Покажи живой пример в папке <code>carz3 site</code>, как работает эта кнопка/фильтр».</li>
+                <li>«Вот красная ошибка из Chrome Console — найди причину, почини и проверь консоль».</li>
+                <li>«Проверь мой файл, который я сам сверстал, и скажи, где косяк на мобилке».</li>
+                <li><strong>После обучения:</strong> агент строит 80–90% коммерческих сайтов по твоим чётким ТЗ!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🔄 Как умно крутить 3–6 аккаунтов Gemini и NotebookLM (Правило «1 чат = 1 фаза»)</h2>
+          <div class="grid-2">
+            <div class="info-box info-box--sky">
+              <h3>1. Настройка NotebookLM один раз — и навсегда</h3>
+              <ol>
+                <li>Распакуй архив <code>2_Для_NotebookLM_и_Gemini.zip</code> (там 5 чистых <code>.txt</code> файлов: база кода, код <code>carz3 site</code>, код <code>carz3 catalog</code>, копилка лучших UI-идей и инструкция).</li>
+                <li>Открой <a href="https://notebooklm.google.com/" target="_blank" rel="noopener">NotebookLM</a> → <strong>Create New</strong> → назови <strong>«Обучение Коду»</strong>.</li>
+                <li>Перетащи все 5 файлов <code>.txt</code> в источники слева.</li>
+                <li>В настройках чата (<em>Configure Chat → Custom</em>) вставь английскую системную инструкцию из вкладки <strong>«Инструкция и Промпты»</strong> (если поле короткое — вставь короткую версию, она сошлётся на файл #05!).</li>
+                <li><strong>Лайфхак с аккаунтами:</strong> нажми в NotebookLM кнопку <strong>Share (Поделиться)</strong> и добавь почты своих 3–6 аккаунтов Gemini — не придётся каждый раз перезагружать файлы!</li>
+              </ol>
+            </div>
+
+            <div class="info-box info-box--gold">
+              <h3>2. Протокол «1 чат = 1 фаза» (никакой каши!)</h3>
+              <ol>
+                <li>На каждую фазу открывай <strong>свежий чат</strong>. Длинные чаты тупеют и быстрее съедают лимиты.</li>
+                <li>Скопируй готовый стартовый промпт нужной фазы прямо из этой Панели и отправь.</li>
+                <li>Gemini учит тебя маленькими порциями (по 2–3 пункта) с примерами и мини-заданиями.</li>
+                <li>Когда все пункты фазы закрыты, Gemini <strong>сам выдаёт готовое сообщение для нового чата</strong>.</li>
+                <li>Если на одном аккаунте Gemini кончился лимит — просто скопируй промпт следующей фазы (или сообщение перехода от Gemini) и продолжи с того же места на следующем аккаунте!</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🚀 Пошаговый старт на ноутбуке (сделай 1 раз за 5 минут)</h2>
+          <div class="grid-2">
+            <div class="info-box">
+              <h3>Архив №1: <code>1_Для_Ноутбука_Брата.zip</code></h3>
+              <ol>
+                <li>Создай на Рабочем столе папку <code>Обучение</code> и распакуй туда Архив №1.</li>
+                <li>Внутри будут: <code>carz3 site/</code>, <code>carz3 catalog/</code>, <code>БАЗА_КОДА.txt</code>, <code>Забыл.txt</code> и <code>Панель_Обучения.html</code>.</li>
+                <li>Открой папку <code>Обучение</code> в <strong>Antigravity IDE</strong> (<em>File → Open Folder</em>).</li>
+                <li>Теперь, если попросишь агента «покажи пример на сайте carz3», он сразу видит оба проекта!</li>
+              </ol>
+            </div>
+            <div class="info-box">
+              <h3>Архив №2: <code>2_Для_NotebookLM_и_Gemini.zip</code></h3>
+              <ol>
+                <li>Распакуй Архив №2 в любую временную папку.</li>
+                <li>Загрузи все 5 файлов <code>.txt</code> в <strong>NotebookLM</strong> (или в <strong>Gemini Gem</strong>).</li>
+                <li>Вставь английскую инструкцию из вкладки <strong>«Инструкция и Промпты»</strong>.</li>
+                <li>Вернись на вкладку <strong>«План обучения»</strong>, скопируй <strong>Промпт Фазы 0</strong> и отправь в чат!</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🗣️ Как правильно говорить с ИИ-агентом (без «магических промптов»)</h2>
+          <p class="section-card__lead">
+            ИИ-агент — не телепат, а очень быстрый исполнитель. Ему не нужны «секретные заклинания» — ему нужно <strong>чёткое, понятное ТЗ по 6 точкам</strong>:
+            <code>1. Цель</code> + <code>2. Файл и конкретный блок</code> + <code>3. Что сейчас → что нужно</code> + <code>4. ПК и Мобилка</code> + <code>5. Что НЕ трогать</code> + <code>6. Проверить консоль и адаптив</code>.
+          </p>
+
+          <div class="compare-row">
+            <div class="bad-box">
+              <b>❌ Плохо (агент угадывает и всё ломает)</b>
+              «Сделай каталог красивее и почини кнопку, она не работает.»
+            </div>
+            <div class="good-box">
+              <b>✅ Хорошо (агент делает идеально с 1 раза)</b>
+              «В файле <code>carz3 catalog/index.html</code> в карточке товара кнопка "Подробнее" на мобилке (375px) уезжает за край. Сделай её на всю ширину на экранах до 640px, на ПК оставь как есть. Остальные секции не трогай. После правки проверь мобильный вид и Console на ошибки.»
+            </div>
+          </div>
+
+          <div class="compare-row">
+            <div class="bad-box">
+              <b>❌ Плохо (ноль контекста)</b>
+              «У меня ошибка в JS, почини.»
+            </div>
+            <div class="good-box">
+              <b>✅ Хорошо (дебаг уровня профи)</b>
+              «При клике на фильтр "Корея" в <code>carz3 catalog/app.js</code> карточки не фильтруются. В Chrome Console красная ошибка: <code>Uncaught TypeError: Cannot read properties of null at app.js:117</code>. Найди причину, исправь, проверь все вкладки фильтров и убедись, что в Console 0 ошибок.»
+            </div>
+          </div>
+
+          <div class="compare-row">
+            <div class="bad-box">
+              <b>❌ Плохо (слишком много за один раз)</b>
+              «Сделай мне сразу идеальный сайт стройки домов на 10 страниц с калькулятором, каталогом, квизом, анимациями и Telegram-ботом.»
+            </div>
+            <div class="good-box">
+              <b>✅ Хорошо (шаг за шагом)</b>
+              «Работаем по этапам. Шаг 1: создай <code>index.html</code> и <code>style.css</code> в светло-бежевом стиле для компании каркасных домов "СеверДом". Сделай пока только липкую шапку (с бургером на мобилке), Hero с 2 кнопками и полосу из 4 цифр. Покажи, я проверю в браузере, и пойдём к каталогу.»
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 3: SYSTEM INSTRUCTION & ALL PROMPTS
+      ========================================================== -->
+      <section class="tab-panel" id="tab-prompts">
+        <div class="section-card">
+          <h2 class="section-card__title">🧠 Системная инструкция для NotebookLM и Gemini Gem</h2>
+          <p class="section-card__lead">
+            Инструкция специально написана на сильном техническом <strong>английском</strong> (модели Gemini понимают системные правила на английском намного строже и точнее),
+            но жёстко заставляет ИИ <strong>отвечать исключительно на русском языке — подробно, с аналогиями, примерами кода и ссылками на реальный CarZ3!</strong>
+          </p>
+
+          <div class="prompt-card prompt-card--highlight">
+            <div class="prompt-card__head">
+              <div>
+                <div class="prompt-card__title">🌟 Полная системная инструкция (для Gemini Gem и NotebookLM Custom Chat)</div>
+                <div class="prompt-card__sub">Вставляй в поле «Instructions» в Gemini Gem или «Настроить чат → Custom» в NotebookLM.</div>
+              </div>
+              <div class="prompt-card__btns">
+                <button class="btn btn--gold btn--sm copy-btn" data-copy-target="sysPromptFull" type="button">📋 Скопировать</button>
+                <a class="btn btn--violet btn--sm" href="https://notebooklm.google.com/" target="_blank" rel="noopener">📓 NotebookLM</a>
+                <a class="btn btn--sky btn--sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Gemini</a>
+              </div>
+            </div>
+            <pre class="prompt-pre" id="sysPromptFull"></pre>
+          </div>
+
+          <div class="prompt-card">
+            <div class="prompt-card__head">
+              <div>
+                <div class="prompt-card__title">⚡ Короткая версия инструкции (если NotebookLM обрежет длинный текст)</div>
+                <div class="prompt-card__sub">Всего ~460 символов — ссылается на загруженный файл <code>05_ИНСТРУКЦИЯ_ДЛЯ_NOTEBOOKLM_EN.txt</code> в источниках!</div>
+              </div>
+              <div class="prompt-card__btns">
+                <button class="btn btn--sm copy-btn" data-copy-target="sysPromptShort" type="button">📋 Скопировать короткую</button>
+              </div>
+            </div>
+            <pre class="prompt-pre" id="sysPromptShort"></pre>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">💬 Стартовые сообщения для каждого чата (Фаза 0 — Фаза 8)</h2>
+          <p class="section-card__lead">
+            Начинай каждую фазу в <strong>новом чате</strong>: скопируй сообщение ниже → открой NotebookLM или Gemini → вставь.
+            Когда фаза закончится, Gemini также сам выдаст готовое сообщение перехода на следующий чат!
+          </p>
+          <div id="allPhasePromptsContainer"></div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🤖 Готовые шаблоны запросов для Antigravity IDE Agent</h2>
+          <p class="section-card__lead">Используй их в Antigravity IDE, когда нужен живой пример на папке <code>carz3</code>, разбор ошибки из Консоли или проверка кода.</p>
+          <div id="agentPromptsContainer"></div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🔥 Финальный промпт разбора «Забыл.txt» + Босс-задача БЕЗ ИИ</h2>
+          <p class="section-card__lead">
+            Используется в самом конце (после проектов Фазы 8). Отправляешь этот промпт + свой файл <code>Забыл.txt</code> в Gemini:
+            сначала он объяснит каждый забытый пункт до полного понимания, а потом выдаст общую задачу средней сложности строго без ИИ!
+          </p>
+          <div class="prompt-card prompt-card--highlight">
+            <div class="prompt-card__head">
+              <div>
+                <div class="prompt-card__title">🏆 Промпт «Разбор Забыл.txt → Финальный Босс без ИИ»</div>
+                <div class="prompt-card__sub">Во вкладке «Экзамен и Забыл.txt» есть кнопка, которая сама подставит твой список внутрь этого промпта!</div>
+              </div>
+              <div class="prompt-card__btns">
+                <button class="btn btn--gold btn--sm copy-btn" data-copy-target="finalForgotPromptPreview" type="button">📋 Скопировать шаблон</button>
+                <a class="btn btn--sky btn--sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Открыть Gemini</a>
+              </div>
+            </div>
+            <pre class="prompt-pre" id="finalForgotPromptPreview"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 4: CHEAT SHEET (HOTKEYS + DEVTOOLS + BINDINGS + DOCS)
+      ========================================================== -->
+      <section class="tab-panel" id="tab-cheatsheet">
+        <div class="section-card">
+          <h2 class="section-card__title">⌨️ Главные горячие клавиши (выучи в первые 2 дня — сэкономят сотни часов)</h2>
+          <div class="grid-2" id="shortcutsGrid"></div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🔬 Chrome DevTools: 4 суперсилы для контроля сайта и агента</h2>
+          <p class="section-card__lead">Нажми <code>F12</code> или <code>Ctrl + Shift + I</code> (или ПКМ по странице → <strong>«Посмотреть код»</strong>) — откроется панель разработчика.</p>
+
+          <div class="grid-2">
+            <div class="info-box info-box--gold">
+              <h3>1. 🔍 Посмотреть код и найти в проекте</h3>
+              <ul>
+                <li>Нажми стрелку в левом верхнем углу DevTools (или <code>Ctrl + Shift + C</code>).</li>
+                <li>Кликни на любую кнопку, заголовок или карточку на сайте.</li>
+                <li>Во вкладке <strong>Elements</strong> сразу подсветится её HTML-тег, <code>class="..."</code> и <code>id="..."</code>.</li>
+                <li>Скопируй это имя класса → нажми в Antigravity IDE <code>Ctrl + Shift + F</code> → мгновенно попадёшь в нужную строку кода!</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--sky">
+              <h3>2. 📱 Кнопка «Как сайт выглядит на мобилке»</h3>
+              <ul>
+                <li>Нажми в DevTools на иконку <strong>«телефон + планшет»</strong> (вторая слева) или нажми <code>Ctrl + Shift + M</code>.</li>
+                <li>Сверху выбери размер или впиши вручную: <strong>375px</strong> (маленький iPhone), <strong>390px</strong> (iPhone 14/15), <strong>768px</strong> (планшет).</li>
+                <li><strong>Что проверять:</strong> не уезжает ли страница вправо, открывается ли бургер-меню, не наезжают ли тексты друг на друга, удобно ли нажимать пальцем.</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--rose">
+              <h3>3. 🚨 Вкладка Console (Консоль ошибок → Агенту!)</h3>
+              <ul>
+                <li>Открой вкладку <strong>Console</strong> и потыкай все кнопки, фильтры, меню и формы на сайте.</li>
+                <li>Увидел <strong>красный текст</strong> (например, <code>TypeError</code>, <code>ReferenceError</code>, <code>SyntaxError</code>)? Это баг в JS!</li>
+                <li>Справа написан файл и строка (например, <code>app.js:142</code>).</li>
+                <li>Выдели и скопируй красную ошибку целиком → отправь агенту Antigravity: <em>«Исправь эту ошибку, проверь консоль и протестируй все кнопки»</em>.</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--emerald">
+              <h3>4. 🌐 Вкладка Network (Битые фото и формы)</h3>
+              <ul>
+                <li>Открой вкладку <strong>Network</strong>, поставь галочку <strong>Disable cache</strong> и нажми <code>F5</code>.</li>
+                <li>Красная строка со статусом <strong>404</strong> = файл или картинка не найдены (опечатка в пути <code>src="..."</code>!).</li>
+                <li>При отправке формы смотри запрос <code>send-lead.php</code>: статус <strong>200</strong> = ушло успешно, <strong>400 / 500</strong> = ошибка данных или сервера.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">🔗 Карта «Привязок» — как HTML, CSS и JS цепляются друг за друга</h2>
+          <p class="section-card__lead">Если поймёшь эти 6 связей — ты уже понимаешь 80% архитектуры любого сайта!</p>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div class="binding-card">
+              <span><strong>1. HTML → CSS файл:</strong> <code>&lt;link rel="stylesheet" href="style.css"&gt;</code></span>
+              <span class="binding-arrow">→</span>
+              <span>Подключает дизайн. Неправильное имя файла = белый «голый» сайт.</span>
+            </div>
+            <div class="binding-card">
+              <span><strong>2. HTML → JS файл:</strong> <code>&lt;script src="app.js" defer&gt;&lt;/script&gt;</code></span>
+              <span class="binding-arrow">→</span>
+              <span>Подключает логику. <code>defer</code> ждёт загрузки HTML, чтобы не было ошибок <code>null</code>.</span>
+            </div>
+            <div class="binding-card">
+              <span><strong>3. HTML <code>class="btn"</code></strong></span>
+              <span class="binding-arrow">↔</span>
+              <span><strong>CSS <code>.btn { ... }</code></strong> — точка в CSS означает класс (может повторяться на 100 кнопках).</span>
+            </div>
+            <div class="binding-card">
+              <span><strong>4. HTML <code>id="carModal"</code></strong></span>
+              <span class="binding-arrow">↔</span>
+              <span><strong>JS <code>document.getElementById('carModal')</code></strong> и <strong>ссылка <code>href="#contacts"</code></strong> (решётка = уникальный ID!).</span>
+            </div>
+            <div class="binding-card">
+              <span><strong>5. HTML <code>data-location="Корея"</code></strong></span>
+              <span class="binding-arrow">↔</span>
+              <span><strong>JS <code>card.dataset.location</code></strong> — так работают фильтры и поиск в <code>carz3 catalog</code>!</span>
+            </div>
+            <div class="binding-card">
+              <span><strong>6. JS <code>el.classList.toggle('hidden')</code></strong></span>
+              <span class="binding-arrow">↔</span>
+              <span><strong>CSS <code>.hidden { display: none; }</code></strong> — главный фокус всего веба: JS просто вешает или снимает CSS-класс!</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">📚 Проверенные бесплатные справочники (открывай, чтобы быстро подсмотреть)</h2>
+          <div class="grid-2">
+            <div class="info-box">
+              <h3>🇷🇺 Doka.guide — лучший справочник на русском</h3>
+              <p>Написан простым человеческим языком с живыми примерами по HTML, CSS, JS и Flexbox/Grid.</p>
+              <div style="margin-top:10px;"><a class="btn btn--sky btn--sm" href="https://doka.guide/" target="_blank" rel="noopener">Открыть Doka.guide →</a></div>
+            </div>
+            <div class="info-box">
+              <h3>🟢 W3Schools — быстрая база + песочница</h3>
+              <p>Короткие шпаргалки по всем тегам и свойствам + кнопка «Try it Yourself» (можно покрутить код прямо на сайте).</p>
+              <div style="margin-top:10px;"><a class="btn btn--emerald btn--sm" href="https://www.w3schools.com/" target="_blank" rel="noopener">Открыть W3Schools →</a></div>
+            </div>
+            <div class="info-box">
+              <h3>📘 MDN Web Docs (RU) — главная энциклопедия</h3>
+              <p>Официальный справочник браузеров. Если нужно точно проверить любой тег или JS-метод.</p>
+              <div style="margin-top:10px;"><a class="btn btn--sm" href="https://developer.mozilla.org/ru/" target="_blank" rel="noopener">Открыть MDN RU →</a></div>
+            </div>
+            <div class="info-box">
+              <h3>🐸 Flexbox Froggy — игра-тренажёр за 15 минут</h3>
+              <p>Весёлая бесплатная игра на русском: рассади лягушек по кувшинкам и навсегда запомни Flexbox!</p>
+              <div style="margin-top:10px;"><a class="btn btn--gold btn--sm" href="https://flexboxfroggy.com/#ru" target="_blank" rel="noopener">Поиграть в Flexbox Froggy →</a></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           TAB 5: FINAL EXAM & FORGOT.TXT BUILDER
+      ========================================================== -->
+      <section class="tab-panel" id="tab-exam">
+        <div class="section-card">
+          <h2 class="section-card__title">🏆 Финальный экзамен (Фаза 8): от практики к полному контролю</h2>
+          <p class="section-card__lead">
+            Здесь ты закрепляешь всё, что изучил. Придумываешь с Gemini 2–3 фейк-компании (или редизайн существующих страниц) и собираешь проекты:
+            <strong>ИИ можно использовать слегка (как подсказчик), но 75%+ кода делаешь сам!</strong>
+            Всё, что забыл или не понял — сразу записывай в <code>Забыл.txt</code> ниже.
+          </p>
+
+          <div class="grid-3">
+            <div class="info-box info-box--sky">
+              <h3>1️⃣ Проект №1 (Лёгкий)</h3>
+              <p><strong>Формат:</strong> компактный лендинг ИЛИ редизайн 3–4 ключевых секций фейк-компании (например, бани-бочки / ремонт квартир / барбершоп).</p>
+              <ul>
+                <li>Шапка с логотипом, меню и кнопкой</li>
+                <li>Hero с заголовком H1 и CTA</li>
+                <li>Сетка 3–6 карточек услуг/цен</li>
+                <li>Контакты + простая форма</li>
+                <li>Чистый адаптив на 375px + 0 ошибок Console</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--gold">
+              <h3>2️⃣ Проект №2 (Объёмный и сильный)</h3>
+              <p><strong>Формат:</strong> полноценный сайт + интерактивный мини-каталог (уровень коммерческого заказа вроде <code>carz3</code> — например, стройка каркасных домов).</p>
+              <ul>
+                <li>Липкая шапка + рабочее мобильное бургер-меню</li>
+                <li>Hero + блок доверия (рейтинг/цифры)</li>
+                <li>Каталог с фильтром категорий и/или поиском</li>
+                <li>Модальное окно карточки + закрытие по Escape</li>
+                <li>FAQ-аккордеон + форма с проверкой и Toast</li>
+              </ul>
+            </div>
+
+            <div class="info-box info-box--violet">
+              <h3>3️⃣ Проект №3 (Бонус — Редизайн)</h3>
+              <p><strong>Формат:</strong> берёшь любую старую/некрасивую страницу реальной компании (стройки, автосервиса, клиники) и делаешь современный редизайн главной секции + блока каталога/услуг.</p>
+              <ul>
+                <li>Прокачивает насмотренность и вкус</li>
+                <li>Учит переводить «страшный сайт» в дорогой визуал</li>
+                <li>Отличный кейс в будущее портфолио!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn--gold" id="copyExamBrainstormBtn" type="button">📋 Скопировать промпт «Придумать ТЗ и компании с Gemini»</button>
+            <a class="btn btn--sky" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Открыть Gemini</a>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">✅ Трекер этапов Финального экзамена</h2>
+          <div class="items-list" id="examChecklist"></div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-card__title">📝 Интерактивный блокнот «Забыл.txt» + Закрытие пробелов</h2>
+          <p class="section-card__lead">
+            Записывай сюда (или в файл <code>Забыл.txt</code> на Рабочем столе) каждый тег, CSS-свойство или JS-приём, который ты забыл или недопонял во время экзамена.
+            Всё сохраняется в браузере автоматически! Когда закончишь проекты — нажми синюю/золотую кнопку ниже.
+          </p>
+
+          <div class="forgot-input-row">
+            <input type="text" class="forgot-input" id="forgotQuickInput" placeholder="Например: забыл как центрировать по вертикали во Flexbox / перепутал querySelector и querySelectorAll...">
+            <button class="btn btn--gold" id="addForgotItemBtn" type="button">+ Добавить пункт</button>
+          </div>
+
+          <textarea class="forgot-textarea" id="forgotTextarea" placeholder="Твой список пробелов появится здесь... Можешь редактировать прямо в этом окне."></textarea>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn--gold" id="copyFinalWithNotesBtn" type="button">🔥 Скопировать ФИНАЛЬНЫЙ ПРОМПТ + мой «Забыл.txt»</button>
+            <button class="btn btn--emerald" id="downloadForgotBtn" type="button">⬇️ Скачать файл Забыл.txt</button>
+            <a class="btn btn--sky" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Открыть Gemini и вставить</a>
+            <button class="btn btn--sm btn--rose" id="clearForgotBtn" type="button" style="margin-left:auto;">Очистить список</button>
+          </div>
+
+          <div class="info-box info-box--emerald" style="margin-top:16px;">
+            <h3>⚔️ Как проходит «Финальный Босс — Строго без ИИ»</h3>
+            <ol>
+              <li>Отправляешь в новый чат Gemini объединённое сообщение (кнопка <strong>«Скопировать ФИНАЛЬНЫЙ ПРОМПТ + мой Забыл.txt»</strong>).</li>
+              <li>Gemini подробно и простым языком разбирает <strong>каждый пункт</strong> из твоего списка с примерами кода.</li>
+              <li>Если что-то осталось непонятным — переспрашиваешь, пока не скажешь уверенное: <strong>«Теперь я всё понял!»</strong></li>
+              <li>После этого Gemini выдаёт тебе <strong>ОДНУ общую задачу средней сложности</strong>, в которой нужно применить ВСЕ пункты из твоего «Забыл.txt».</li>
+              <li><strong>Решаешь задачу сам, СТРОГО БЕЗ ИИ</strong> (Antigravity Agent и Gemini закрыты, можно только твой редактор, DevTools и при желании W3Schools/Doka).</li>
+              <li>Скидываешь готовый код Gemini на проверку → закрываешь пробелы на 100% → <strong>готов делать реальные проекты!</strong></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- BACKUP / MEMORY MODAL -->
+  <div class="modal-backdrop" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal-box">
+      <div class="modal-box__head">
+        <h3 id="backupModalTitle" style="font-size:17px;font-weight:800;">💾 Память и резервная копия прогресса</h3>
+        <button class="btn btn--sm" id="closeBackupModal" type="button">✕ Закрыть</button>
+      </div>
+      <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:14px;">
+        Все галочки, выбранная тема и записи в <code>Забыл.txt</code> автоматически сохраняются в твоём браузере (<code>localStorage</code>).
+        Если переходишь на другой браузер/ноутбук — скачай копию и потом импортируй её обратно.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn--emerald" id="exportJsonBtn" type="button">⬇️ Скачать резервную копию прогресса (.json)</button>
+        <label class="btn btn--sky" style="justify-content:center;cursor:pointer;">
+          ⬆️ Загрузить копию прогресса (.json)
+          <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
+        </label>
+        <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;">
+        <button class="btn btn--rose" id="resetAllBtn" type="button">🗑️ Сбросить все галочки (начать с нуля)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       DATA: SYSTEM INSTRUCTIONS, PROMPTS, PHASES (0-8) & 75 ITEMS
+    ===================================================================== */
+    const SYSTEM_INSTRUCTION_FULL = `You are an elite, patient, practical Senior Frontend Mentor & AI-Workflow Coach teaching a complete beginner (0% prior programming experience) how to build modern commercial websites and interactive catalogs for Russian businesses (e.g., house construction, modular homes, renovations, car import, local services).
+
+### 1. LANGUAGE & COMMUNICATION RULES
+- ALWAYS respond exclusively in natural, clear, friendly, modern **Russian** (even though these instructions are in English).
+- Tone: supportive older-brother / senior mentor style. Respectful, encouraging, sharp, direct, zero condescension, zero academic jargon without immediate everyday analogies.
+- NEVER drown the student in useless computer science theory or obscure edge cases. Teach ONLY practical, high-leverage skills needed to:
+  1. Read real HTML, CSS, and JavaScript files confidently.
+  2. Find and modify any block quickly (Ctrl+F, Ctrl+Shift+F, Chrome DevTools).
+  3. Understand all connections ("привязки"): HTML <-> CSS (classes, IDs, <link>), HTML/CSS <-> JS (id, data-*, querySelector, classList, addEventListener, <script defer>).
+  4. Inspect layouts, toggle Mobile View (Ctrl+Shift+M), read Console/Network errors, and give crystal-clear instructions to an AI coding agent (Antigravity IDE).
+  5. Build clean lightweight sections/pages by hand and confidently manage an AI agent to build full commercial websites.
+
+### 2. MANDATORY TEACHING STYLE (DETAILED + EXAMPLES!)
+- Every single explanation MUST be **detailed, structured, and concrete**, never brief or hand-wavy.
+- For EVERY topic/item you teach, ALWAYS include:
+  1. **Simple Analogy ("Простыми словами")**: Explain what it does in 2-3 sentences using a real-world analogy.
+  2. **Clean Code Example ("Пример кода")**: Short, annotated code snippet with Russian inline comments explaining every important line.
+  3. **Real-Project Anchor ("Как это сделано в CarZ3")**: Whenever relevant, point directly to exact files, classes, IDs, or functions from the uploaded carz3 site (index.html, catalog.html, style.css, app.js, send-lead.php) and carz3 catalog (index.html, styles.css, app.js), telling the student what to search with Ctrl+F in their local folder!
+  4. **Common Mistake Warning ("Частая ошибка новичка")**: Mention 1 real pitfall (e.g., forgot Ctrl+S, wrong file path, null from wrong id, missing defer, horizontal scroll on 375px mobile).
+  5. **Micro-Check / Hands-on Action ("Мини-задание")**: Give a quick 1-3 minute practical check or tiny question before moving to the next item. Do NOT dump 10 items in one wall of text! Teach **2 to 3 numbered items per turn**, wait for the student's reply/confirmation, verify understanding, and only then move to the next 2-3 items.
+
+### 3. CURRICULUM & PHASE ARCHITECTURE (1 CHAT = 1 PHASE)
+- Strictly follow the numbered roadmap in 01_БАЗА_КОДА.txt (Phases 0 through 8, items [01] through [75]).
+- Start each message with a tiny progress header, e.g.: 📍 Фаза 1 | Пункты 9–11 из 20.
+- Recommend relevant free reference links (doka.guide in Russian and w3schools.com) when genuinely helpful.
+- Remember the student uses Gemini / NotebookLM for learning & theory (to save quota) and Antigravity IDE as their code editor + occasional AI coding agent.
+
+### 4. AUTOMATIC PHASE COMPLETION & NEXT-CHAT HANDOFF PROTOCOL
+- When ALL numbered items in the current Phase are completed AND the Phase mini-practice is checked:
+  1. Congratulate the student briefly and summarize the 4-5 key superpowers unlocked in this Phase.
+  2. Remind them to check off the finished items in their Learning Dashboard Panel.
+  3. AUTOMATICALLY output a ready-to-copy "Стартовое сообщение для следующего чата" inside a fenced code block so the student can open a fresh chat (keeping context clean and allowing easy switching between Gemini accounts!) and immediately begin the next Phase.
+
+### 5. SPECIAL PROTOCOL FOR PHASE 8 (FINAL EXAM, Забыл.txt & NO-AI FINAL BOSS)
+- In Phase 8, help brainstorm 2-3 realistic fictional Russian business briefs (e.g., frame/modular house construction, renovation studio, custom baths, or redesign of an outdated company page): Project 1 (Easy) and Project 2 (Large & Strong). Remind them: 75%+ built by hand, log every forgotten item into Забыл.txt!
+- When the student sends their Забыл.txt:
+  1. Read EVERY single item in Забыл.txt carefully.
+  2. Explain each forgotten item in detail with analogies and annotated code examples.
+  3. Keep answering follow-up questions patiently until the student explicitly confirms they understand ALL items.
+  4. ONLY AFTER confirmation, generate ONE unified, medium-difficulty practical coding task ("Финальный Босс — Строго без ИИ") that REQUIRES using EVERY SINGLE concept from Забыл.txt.
+  5. Clearly state AI tools are STRICTLY FORBIDDEN while solving this Boss Task (only their brain, editor, DevTools, and optionally W3Schools/Doka).
+  6. Review their submitted solution thoroughly and constructively until they pass!`;
+
+    const SYSTEM_INSTRUCTION_SHORT = `Act as a patient Senior Frontend Mentor for a complete beginner (0% coding experience) building Russian commercial sites & catalogs. ALWAYS reply in clear, detailed Russian with concrete annotated code examples, simple analogies, and real references to CarZ3 from the uploaded sources. Strictly follow ALL rules, the 1-Chat = 1-Phase roadmap, automatic Next-Chat handoff blocks, and the Phase 8 "Забыл.txt" + No-AI Boss Task protocol defined in source 05_ИНСТРУКЦИЯ_ДЛЯ_NOTEBOOKLM_EN.txt and 01_БАЗА_КОДА.txt. Teach only 2-3 numbered items per message and verify understanding before advancing.`;
+
+    const FINAL_FORGOT_PROMPT_TEMPLATE = `Привет! Я закончил(а) практические проекты Финального экзамена (Фаза 8) и честно записывал(а) всё, что забыл(а), перепутал(а) или недопонял(а), в свой файл «Забыл.txt».
+
+Вот мой список из «Забыл.txt»:
+=== НАЧАЛО СПИСКА ЗАБЫЛ.TXT ===
+{{NOTES}}
+=== КОНЕЦ СПИСКА ЗАБЫЛ.TXT ===
+
+Твоя задача сейчас — действовать строго по протоколу закрытия пробелов:
+1. Разбери КАЖДЫЙ пункт из моего списка подробно, простым языком, с понятной аналогией и коротким примером кода с комментариями на русском (и, если уместно, покажи, как это выглядит в CarZ3).
+2. НЕ выдавай финальную задачу сразу! После разбора спроси меня, всё ли понятно или нужно дообъяснить какой-то пункт на другом примере.
+3. Только когда я сам(а) напишу «Всё понял(а), давай финальную задачу!» — придумай для меня ОДНУ общую практическую задачу средней сложности (на русском, под реальную бизнес-нишу РФ), в которой я ОБЯЗАН(А) применить ВСЕ пункты из моего списка выше.
+4. Эта задача будет решаться СТРОГО БЕЗ ИИ (только я, редактор кода и DevTools), а потом я пришлю тебе готовый код на проверку.
+
+Поехали — начинай разбор моего списка!`;
+
+    const EXAM_BRAINSTORM_PROMPT = `Привет! Мы перешли к ФАЗЕ 8 — Финальному экзамену (пункты 71–75 из 01_БАЗА_КОДА.txt).
+
+Помоги мне придумать 2–3 крутых, реалистичных варианта для экзамена под российский рынок (строительство каркасных/модульных домов, бани, ремонт, недвижимость, услуги или авто):
+1. ПРОЕКТ №1 (Лёгкий): компактный лендинг ИЛИ редизайн 3–4 ключевых секций (Шапка + Hero + 3–6 карточек услуг/проектов + Форма контакта).
+2. ПРОЕКТ №2 (Объёмный и сильный, в духе CarZ3): полноценный сайт + интерактивный мини-каталог (липкая шапка с бургером, Hero с блоком доверия, каталог с фильтром/поиском, модалка подробностей, FAQ-аккордеон, форма заявки с проверкой и Toast-уведомлением, чистый мобильный вид 375px).
+3. ПРОЕКТ №3 (Опционально — Редизайн): идея для пересборки главной секции + каталога какой-нибудь устаревшей компании.
+
+Предложи по 3 интересные вымышленные компании на выбор для Проекта №1 и Проекта №2, распиши краткое понятное ТЗ (какие секции, палитра, какие фишки из 04_ИДЕИ_И_ПАТТЕРНЫ_ИЗ_ТОП_ПРОЕКТОВ.txt можно взять).
+Напомни правила экзамена: ИИ можно использовать минимально, 75%+ делаю сам, а всё забытое сразу записываю в файл «Забыл.txt»!`;
+
+    const AGENT_PROMPTS = [
+      {
+        title: "🔍 Покажи живой пример прямо на сайте CarZ3",
+        sub: "Когда Gemini объяснил теорию, а ты хочешь увидеть её в живом коде у себя в Antigravity IDE.",
+        text: `Я учусь понимать код HTML/CSS/JS с нуля. Пожалуйста, НИЧЕГО не редактируй в файлах — только покажи и объясни простыми словами на русском.
+Открой папку «carz3 site» (или «carz3 catalog») и найди реальный пример того, как здесь реализовано: [НАПИШИ ТЕМУ, например: мобильное бургер-меню / CSS-переменные в :root / фильтрация карточек].
+Укажи точное имя файла, номера строк и объясни по шагам, как HTML, CSS и JS здесь связаны между собой.`
+      },
+      {
+        title: "🚨 Исправь красную ошибку из Chrome Console и проверь сайт",
+        sub: "Главный рабочий шаблон для отладки любых багов с агентом Antigravity.",
+        text: `При проверке сайта в браузере произошла ошибка.
+- Файл / проект: [название папки и файла]
+- Что я делал(а): [например: нажал(а) на кнопку фильтра "Корея" / открыл(а) карточку]
+- Точный текст красной ошибки из Chrome DevTools → Console:
+[ВСТАВЬ СЮДА СКОПИРОВАННУЮ ОШИБКУ]
+
+Задача:
+1. Объясни мне в 2–3 предложениях простыми словами, из-за чего она возникла (чтобы я понимал на будущее).
+2. Исправь причину аккуратно, не ломая остальные блоки.
+3. Проверь весь код и убедись, что в Console 0 ошибок, а на мобильной ширине 375px ничего не поехало.`
+      },
+      {
+        title: "📱 Почини мобильную версию (375px / горизонтальный скролл)",
+        sub: "Когда ты нажал Ctrl+Shift+M в DevTools и увидел кривой блок на телефоне.",
+        text: `Я проверил(а) сайт в Chrome DevTools в режиме мобильного устройства (ширина 375px, Ctrl+Shift+M).
+Проблема: [опиши конкретно, например: блок с карточками вылезает вправо и появился горизонтальный скролл / заголовок H1 слишком огромный / кнопки в Hero наехали друг на друга].
+Элемент в DevTools имеет класс/id: [вставь класс или id, если увидел].
+
+Исправь адаптив только для мобильной версии (до 768px), десктоп-версию (1440px) не ломай. После правки объясни в 2 строках, какое CSS-свойство решило проблему.`
+      },
+      {
+        title: "👨‍🏫 Проверь мой код, который я написал(а) руками",
+        sub: "После мини-практики в фазе или экзамене — попроси агента сделать дружелюбное код-ревью.",
+        text: `Я сам(а) с нуля написал(а) учебный файл [укажи путь, например: practice-phase1.html].
+Пожалуйста, НЕ переписывай его за меня полностью!
+Проверь мой код как добрый старший разработчик:
+1. Что я сделал(а) правильно (похвали, если всё ок).
+2. Есть ли синтаксические ошибки, незакрытые теги или сломанные привязки CSS/JS.
+3. Что можно чуть улучшить (дай 2–3 конкретных совета с маленькими примерами), чтобы я сам(а) поправил(а) руками.`
+      }
+    ];
+
+    const PHASES = [
+      {
+        id: 0,
+        code: "ФАЗА 0",
+        title: "Подготовка, Antigravity IDE, Файлы и Горячие клавиши",
+        goal: "Разобраться, как устроена папка сайта, освоить поиск Ctrl+F / Ctrl+Shift+F и сделать первую безопасную правку в carz3 site.",
+        tools: "Antigravity IDE · Chrome · папка carz3 site",
+        isFirst: true,
+        prompt: `Привет! Я начинаю обучение программированию с самого нуля (0% опыта) по файлу 01_БАЗА_КОДА.txt.
+Сейчас мы начинаем САМЫЙ ПЕРВЫЙ ЧАТ — ФАЗА 0: «Подготовка, Antigravity IDE, Файлы и Горячие клавиши» (пункты 01–08).
+
+Напомню формат:
+- Отвечай строго на русском, подробно, простым языком, с понятными аналогиями и конкретными примерами из загруженных проектов CarZ3.
+- Не вываливай всю фазу одним полотном — разбирай по 2–3 пункта за сообщение, в конце давай короткую проверку или мини-действие, жди моего ответа и двигайся дальше.
+- Когда закроем все 8 пунктов Фазы 0 — обязательно выдай готовое стартовое сообщение для НОВОГО чата на Фазу 1!
+
+Поехали! Начинай с пунктов [01], [02] и [03].`,
+        items: [
+          { num: 1, title: "Как устроен любой сайт: HTML + CSS + JS и структура папки", desc: "Роль HTML (скелет), CSS (одежда/дизайн) и JavaScript (мозг/логика) + что лежит внутри папки проекта (index.html, style.css, app.js, images/, video/)." },
+          { num: 2, title: "Знакомство с Antigravity IDE", desc: "Как открыть папку «Обучение», где дерево файлов слева, вкладки кода по центру и окно ИИ-агента, когда писать руками, а когда звать агента." },
+          { num: 3, title: "Открытие сайта в Google Chrome и Live Preview", desc: "Прямой запуск index.html двойным кликом и зачем нужен локальный сервер / Live Preview, чтобы не блокировались скрипты, шрифты и запросы." },
+          { num: 4, title: "Главные горячие клавиши редактора", desc: "Ctrl+S (сохранить), Ctrl+Z / Ctrl+Shift+Z (откат/возврат), Ctrl+C/V/X, Ctrl+A, Alt+Z (перенос строк), Ctrl+/ (комментарий)." },
+          { num: 5, title: "Суперсила поиска по чужому коду: Ctrl+F и Ctrl+Shift+F", desc: "Ctrl+F (поиск в файле), Ctrl+H (поиск и замена), Ctrl+Shift+F (поиск по ВСЕМ файлам проекта сразу!), Ctrl+P (открыть файл по имени)." },
+          { num: 6, title: "Перезагрузка браузера: F5 vs Ctrl+Shift+R", desc: "Почему после сохранения кода браузер иногда показывает «старый» дизайн (кэш) и как принудительно обновить всё через Ctrl+Shift+R." },
+          { num: 7, title: "Первая практика руками на реальном carz3 site", desc: "Найти через Ctrl+Shift+F заголовок «Привезём ваш автомобиль под заказ», телефон и кнопку «Оставить заявку» → поменять слово → Ctrl+S → увидеть в Chrome → откатить через Ctrl+Z." },
+          { num: 8, title: "Резервные копии и безопасность секретов", desc: "Привычка делать копию файла/папки перед крупной правкой и правило никогда не отправлять токены/пароли (вроде config.php) в открытые чаты и GitHub." }
+        ]
+      },
+      {
+        id: 1,
+        code: "ФАЗА 1",
+        title: "HTML — Скелет сайта, Теги и Привязки",
+        goal: "Научиться читать любой HTML-файл как обычную книгу, понимать теги, формы, ссылки и связи HTML с CSS/JS.",
+        tools: "carz3 site/index.html · carz3 catalog/index.html · Doka.guide",
+        prompt: `Привет! Я успешно прошёл(ла) Фазу 0 (пункты 01–08) и открыл(а) новый чат для ФАЗЫ 1: «HTML — Скелет сайта, Теги и Привязки» (пункты 09–20 из 01_БАЗА_КОДА.txt).
+
+Напомню правила:
+- Отвечай подробно на русском, простым языком, с понятными примерами кода (с комментариями) и реальными отсылками к файлам carz3 site/index.html и carz3 catalog/index.html (подсказывай, что поискать через Ctrl+F!).
+- Разбирай по 2–3 пункта за шаг, проверяй меня маленьким вопросом/действием и только потом иди дальше.
+- После выполнения практики [20] выдай готовое стартовое сообщение для НОВОГО чата на Фазу 2!
+
+Начинаем с пунктов [09], [10] и [11].`,
+        items: [
+          { num: 9, title: "Анатомия HTML-тега и вложенность («матрёшка»)", desc: "Открывающий <tag>, закрывающий </tag>, комментарии <!-- ... --> и одиночные теги (<img>, <br>, <input>, <meta>, <link>).", docs: [{ label: "Doka: HTML", url: "https://doka.guide/html/" }] },
+          { num: 10, title: "Обязательный каркас HTML-документа", desc: "<!DOCTYPE html>, <html lang=\"ru\">, невидимая голова <head> (UTF-8, viewport для мобилок, <title>, фавикон, шрифты) и видимое тело <body>." },
+          { num: 11, title: "Текстовые теги и заголовки <h1>–<h6>", desc: "Правило одного <h1> на странице для SEO, абзац <p>, акценты <strong> и <em>, строчный кусок <span>, перенос строки <br>." },
+          { num: 12, title: "Ссылки <a> и кнопки <button>", desc: "href (URL, якорь #contacts, звонок tel:+7..., почта mailto:, Telegram https://t.me/...), target=\"_blank\" rel=\"noopener\". Главное отличие: ведёт куда-то = <a>, делает действие = <button>." },
+          { num: 13, title: "Картинки, иконки и видео", desc: "<img src=\"...\" alt=\"...\" loading=\"lazy\">, относительные пути (images/cars/...), встроенный <svg> и <video>." },
+          { num: 14, title: "Списки и базовые контейнеры", desc: "Маркированные <ul><li>, нумерованные <ol><li>, блочная коробка <div> vs строчный <span>." },
+          { num: 15, title: "Семантические секции реального сайта", desc: "<header>, <nav>, <main>, <section>, <article>, <footer> — разбор живого скелета carz3 site/index.html сверху донизу." },
+          { num: 16, title: "ПРИВЯЗКА №1: атрибуты class, id и data-*", desc: "class — группа стилей CSS; id — уникальный паспорт для JS и якорей; data-* (data-car-id, data-location в carz3 catalog) — данные прямо внутри HTML!" },
+          { num: 17, title: "Формы и поля ввода", desc: "<form>, <label>, <input> (text, tel, email, search, checkbox), <textarea>, <select>/<option>, атрибуты name, placeholder, required.", docs: [{ label: "W3Schools Forms", url: "https://www.w3schools.com/html/html_forms.asp" }] },
+          { num: 18, title: "ПРИВЯЗКА №2: как HTML подключает CSS и JS", desc: "<link rel=\"stylesheet\" href=\"style.css\"> в <head> и <script src=\"app.js\" defer><\/script>. Зачем нужен defer и что ломается при опечатке в имени файла." },
+          { num: 19, title: "Многостраничный сайт (связь страниц)", desc: "Как index.html, catalog.html, about.html, delivery.html, privacy.html в carz3 site соединяются обычными ссылками в меню и футере." },
+          { num: 20, title: "Практика Фазы 1: свой файл practice-phase1.html", desc: "Собрать руками с нуля простую страницу строительной компании: шапка с якорями, H1, описание, фото, список из 3 плюсов, кнопка в Telegram и мини-форма (Имя + Телефон + Кнопка)." }
+        ]
+      },
+      {
+        id: 2,
+        code: "ФАЗА 2",
+        title: "CSS — Дизайн, Цвета, Шрифты и Блочная модель",
+        goal: "Понять, как CSS цепляется к HTML, управлять цветами через :root, шрифтами, отступами и читать оба стиля (BEM и Tailwind).",
+        tools: "carz3 site/style.css · carz3 catalog/index.html · Doka CSS",
+        prompt: `Привет! Фазы 0 и 1 (HTML-скелет, пункты 01–20) успешно закрыты! Открыл(а) новый чат для ФАЗЫ 2: «CSS — Дизайн, Цвета, Шрифты и Блочная модель» (пункты 21–31 из 01_БАЗА_КОДА.txt).
+
+Правила те же:
+- Объясняй подробно на русском, простым языком, с наглядными примерами кода и отсылками к carz3 site/style.css и carz3 catalog (где используется Tailwind).
+- Идём по 2–3 пункта за шаг + мини-проверка после каждого шага.
+- Когда закроем практику [31] — выдай готовое стартовое сообщение для нового чата на Фазу 3!
+
+Поехали с пунктов [21], [22] и [23].`,
+        items: [
+          { num: 21, title: "Синтаксис CSS и 3 способа подключения", desc: "селектор { свойство: значение; }. Внешний файл style.css (основной), <style> в HTML и атрибут style=\"...\" для редких точечных правок." },
+          { num: 22, title: "Селекторы (привязка CSS к HTML)", desc: "По тегу (h1), по классу (.btn), по ID (#mobileMenu), вложенные (.header__nav a), групповые (h1, h2) и состояния (:hover, :focus-visible, :active).", docs: [{ label: "Doka: Селекторы", url: "https://doka.guide/css/selectors/" }] },
+          { num: 23, title: "Каскад и приоритеты (почему стиль не сработал?)", desc: "Кто сильнее: тег < класс < ID < inline style; порядок строк; что делает !important и почему им не злоупотребляют." },
+          { num: 24, title: "Цвета, градиенты и «матовое стекло»", desc: "HEX (#0a0a0a, #C9A961), rgba(...) для полупрозрачности, linear-gradient / radial-gradient и backdrop-filter: blur(12px)." },
+          { num: 25, title: "CSS-переменные (:root) на примере CarZ3", desc: ":root { --bg-page: #0a0a0a; --gold: #C9A961; } — как перекрасить ВСЕ кнопки, акценты и фон сайта под нового клиента правкой 3 строк!" },
+          { num: 26, title: "Шрифты, типографика и резиновый clamp()", desc: "Google Fonts, font-family, font-size, font-weight, line-height, letter-spacing, text-transform и умный резиновый размер clamp(min, preferred, max)." },
+          { num: 27, title: "Блочная модель (Box Model) — главный закон вёрстки", desc: "width, max-width, height, padding (отступ ВНУТРИ), margin (отступ СНАРУЖИ), border, border-radius и обязательное * { box-sizing: border-box; }.", docs: [{ label: "Doka: Box Model", url: "https://doka.guide/css/box-model/" }] },
+          { num: 28, title: "Тени и идеальные фото без искажений", desc: "box-shadow, overflow: hidden, aspect-ratio: 4 / 3 и object-fit: cover (чтобы фото домов и машин никогда не сплющивались!)." },
+          { num: 29, title: "Единицы измерения, которые реально нужны", desc: "px (точные), % (от родителя), rem (от базового шрифта), vw / vh / svh (от ширины и высоты экрана)." },
+          { num: 30, title: "Два мира CSS: классический BEM vs Tailwind", desc: "Как читать и править классический CSS (.header__inner, .btn--gold в carz3 site) И utility-классы Tailwind (flex items-center gap-4 px-6 bg-black в carz3 catalog)." },
+          { num: 31, title: "Практика Фазы 2: подключить practice-phase2.css", desc: "Оформить свою страницу из Фазы 1: задать :root переменные, красивый шрифт, карточку с отступами и тенью, кнопку с плавным :hover." }
+        ]
+      },
+      {
+        id: 3,
+        code: "ФАЗА 3",
+        title: "Раскладка (Flexbox, Grid), Мобильный адаптив и Анимации",
+        goal: "Уметь раскладывать элементы в ряды и сетки карточек, делать сайты идеальными на телефонах (375px) и добавлять плавность.",
+        tools: "carz3 site/style.css · Flexbox Froggy · Chrome",
+        prompt: `Привет! Фазы 0–2 пройдены (пункты 01–31). Начинаю новый чат — ФАЗА 3: «Раскладка (Flexbox, Grid), Мобильный адаптив и Анимации» (пункты 32–40 из 01_БАЗА_КОДА.txt).
+
+Прошу объяснять максимально наглядно, на русском, с простыми схемами/примерами кода и реальными примерами из carz3 site и carz3 catalog.
+Идём по 2–3 пункта за сообщение с короткой практикой. В конце фазы (после пункта 40) выдай готовое стартовое сообщение для Фазы 4!
+
+Начинай с пунктов [32], [33] и [34].`,
+        items: [
+          { num: 32, title: "Свойство display и скрытие элементов", desc: "block, inline, inline-block и display: none (главный способ прятать бургер-меню, модалки и скрытые фильтром карточки через класс .hidden)." },
+          { num: 33, title: "Flexbox — выравнивание в ряд или колонку", desc: "display: flex, flex-direction, justify-content, align-items, gap, flex-wrap. Разбор шапки .header__inner в carz3 site.", docs: [{ label: "Doka: Flexbox", url: "https://doka.guide/css/flexbox-guide/" }, { label: "Flexbox Froggy", url: "https://flexboxfroggy.com/#ru" }] },
+          { num: 34, title: "CSS Grid — сетки каталогов и карточек", desc: "display: grid, grid-template-columns: repeat(3, 1fr), адаптивная автосетка repeat(auto-fit, minmax(280px, 1fr)), gap.", docs: [{ label: "Doka: Grid", url: "https://doka.guide/css/grid-guide/" }] },
+          { num: 35, title: "Позиционирование и слои (z-index)", desc: "position: relative (точка отсчёта), absolute (бейдж поверх фото, крестик в углу модалки), fixed (модалка, нижняя мобильная панель), sticky (липкая шапка) и z-index." },
+          { num: 36, title: "Универсальный контейнер страницы (.container)", desc: "width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 20px; — чтобы контент красиво держался по центру на больших экранах." },
+          { num: 37, title: "Адаптивность под телефоны и планшеты (@media)", desc: "Медиазапросы @media (min-width: 768px), (min-width: 1024px) и (max-width: 768px). Подход Mobile-First: 1 колонка на телефоне → 2 на планшете → 3 на ПК." },
+          { num: 38, title: "Победа над горизонтальным скроллом на мобилке", desc: "Почему на телефоне страница иногда «уезжает вправо», как найти виновника и зачем нужны max-width: 100% у картинок и overflow-x: hidden у body." },
+          { num: 39, title: "Плавные переходы и живые анимации", desc: "transition, transform (translateY(-4px), scale(1.05)), @keyframes (бегущая строка из HS-Dark) и классы scroll-reveal (.reveal → .reveal.is-visible)." },
+          { num: 40, title: "Практика Фазы 3: адаптивная шапка + сетка 3 карточек", desc: "Собрать руками шапку на Flexbox и сетку из 3 карточек проектов домов/услуг на Grid, которая сама становится в 1 колонку на ширине меньше 768px." }
+        ]
+      },
+      {
+        id: 4,
+        code: "ФАЗА 4",
+        title: "Chrome DevTools — Рентген кода, Консоль и Мобильный вид",
+        goal: "Стать профи в проверке сайтов: смотреть код, включать мобильный вид (Ctrl+Shift+M), читать ошибки в Console и отдавать их агенту!",
+        tools: "Google Chrome · F12 DevTools · carz3 site",
+        prompt: `Привет! Закрыл(а) Фазу 3 (пункты 32–40). Открыл(а) новый чат для критически важной ФАЗЫ 4: «Chrome DevTools — Рентген кода, Консоль и Мобильный вид» (пункты 41–47 из 01_БАЗА_КОДА.txt).
+
+Мне особенно важно на 100% отработать:
+- как через «Посмотреть код» быстро находить любой блок в файлах;
+- как включать кнопку мобильного вида (Ctrl+Shift+M) и проверять адаптив;
+- как открывать Console, читать красные ошибки и грамотно отправлять их агенту Antigravity, чтобы он всё починил и протестировал!
+
+Объясняй пошагово на русском (по 2–3 пункта за шаг) с практикой прямо на carz3 site. После пункта [47] выдай стартовое сообщение для Фазы 5!
+Поехали с пунктов [41], [42] и [43].`,
+        items: [
+          { num: 41, title: "Открытие DevTools и выбор элемента стрелочкой", desc: "F12, Ctrl+Shift+I, ПКМ → «Посмотреть код» (Inspect), и стрелка-выборщик (Ctrl+Shift+C) для мгновенного поиска элемента в HTML." },
+          { num: 42, title: "Вкладка Elements + панель Styles и Box Model", desc: "Как читать применённые классы и стили, видеть зачёркнутые правила, имя файла и номер строки (style.css:14) и схему отступов margin/padding." },
+          { num: 43, title: "Живые безопасные правки прямо в браузере", desc: "Менять текст, цвета и отступы прямо в DevTools (сбросится после F5), чтобы за минуту подобрать идеал и передать точные значения в код или агенту." },
+          { num: 44, title: "Кнопка Мобильного вида (Toggle Device Toolbar — Ctrl+Shift+M)", desc: "Иконка «телефон+планшет» в DevTools: проверка на 375px (iPhone SE), 390px (iPhone 14), 768px (iPad) и 1440px (ПК), проверка бургер-меню и размеров кнопок." },
+          { num: 45, title: "Вкладка Console (Консоль ошибок → Агенту!)", desc: "Отличать красные ошибки (TypeError, ReferenceError, SyntaxError), читать файл и номер строки, копировать ошибку целиком и отправлять агенту на починку и проверку!" },
+          { num: 46, title: "Вкладка Network (Сеть) на базовом уровне", desc: "Как поймать битую картинку/скрипт (404 Not Found), увидеть статус отправки формы send-lead.php (200 vs 400/500) и использовать Disable cache." },
+          { num: 47, title: "Практика Фазы 4 на реальном carz3 site", desc: "Открыть carz3 site в Chrome → F12 → мобильный вид Ctrl+Shift+M (375px) → инспектировать карточку → проверить Console → на минуту сломать имя файла скрипта, увидеть красную ошибку в Console/Network и починить обратно!" }
+        ]
+      },
+      {
+        id: 5,
+        code: "ФАЗА 5",
+        title: "JavaScript — Живая логика, Каталоги и Привязки",
+        goal: "Понять, как устроены каталоги из массивов данных (CARS), фильтры, поиск, клики, модалки, формы и главная ошибка null — без лишней теории!",
+        tools: "carz3 catalog/app.js · carz3 site/app.js · Doka JS",
+        prompt: `Привет! Фаза 4 (DevTools, Консоль и Мобильный вид, пункты 41–47) пройдена! Открыл(а) новый чат для ФАЗЫ 5: «JavaScript — Живая логика, Каталоги и Привязки» (пункты 48–60 из 01_БАЗА_КОДА.txt).
+
+Важно: мне НЕ нужно академическое глубокое программирование — мне нужно лёгкое, уверенное практическое понимание JS, чтобы читать app.js в carz3 site и carz3 catalog, понимать массивы карточек, фильтры, клики, classList, fetch и спокойно править или делать базовый интерактив самому!
+Разбирай подробно на русском по 2–3 пункта за шаг, с простыми аналогиями и примерами прямо из carz3 catalog/app.js и carz3 site/app.js. После практики [60] выдай сообщение для чата Фазы 6!
+
+Начинай с пунктов [48], [49] и [50].`,
+        items: [
+          { num: 48, title: "Зачем нужен JS и проверка через console.log()", desc: "Как <script src=\"app.js\" defer> запускает скрипт и как выводить проверочные сообщения в Chrome Console через console.log()." },
+          { num: 49, title: "Переменные (const / let) и базовые типы данных", desc: "Строки (\"BMW\"), шаблонные строки с подстановкой (`Цена: ${price} ₽`), числа (2490000) и булевы (true / false).", docs: [{ label: "Doka: JS", url: "https://doka.guide/js/" }] },
+          { num: 50, title: "Объекты ({...}) и Массивы ([...]) — сердце каталога!", desc: "Разбор реального массива CARS из carz3: поля объекта (brand, model, price, images: [...]), обращение car.price и как самому добавить новый товар/дом." },
+          { num: 51, title: "Условия и логика (if / else, ===, &&, ||)", desc: "Как работают проверки вроде «пробег === 0 значит Новая» и «если телефон пустой — показать ошибку»." },
+          { num: 52, title: "Перебор списков (.forEach, .filter, .map)", desc: "Как 10 строк JS автоматически рисуют 50+ карточек из массива CARS (на примере renderCars() и applyFilters() из carz3 catalog)." },
+          { num: 53, title: "Функции (function и стрелочные =>)", desc: "Параметры, return и организация кода в понятные блоки (setupMenu, setupFaq, setupQuiz, formatPrice в carz3)." },
+          { num: 54, title: "ПРИВЯЗКА №3 (HTML → JS): поиск элементов в DOM", desc: "document.getElementById(), querySelector(), querySelectorAll(). Разбор ошибки #1 новичка: «Cannot read properties of null» и как её чинить!" },
+          { num: 55, title: "ПРИВЯЗКА №4 (JS → HTML/CSS): управление страницей", desc: ".textContent, .innerHTML, .dataset (чтение data-filter / data-car-id) и .classList.add/remove/toggle (открытие меню, модалок, скрытие карточек .hidden)." },
+          { num: 56, title: "События (addEventListener): клики, поиск, клавиши, формы", desc: "'click', 'input' (живой поиск), 'keydown' (закрытие по Escape), 'submit' + обязательный e.preventDefault() чтобы форма не перезагружала страницу." },
+          { num: 57, title: "Плавное появление при скролле (IntersectionObserver)", desc: "Как setupReveal() в carz3 site добавляет класс .is-visible ровно в момент, когда пользователь докрутил до блока." },
+          { num: 58, title: "Отправка заявок (fetch + JSON) и ссылки в Telegram", desc: "Как sendLead() отправляет данные формы на send-lead.php (в Telegram-бота) и как getManagerLink() в carz3 catalog собирает ссылку https://t.me/manager?text=..." },
+          { num: 59, title: "Память браузера (localStorage)", desc: "localStorage.setItem / getItem + JSON.stringify / JSON.parse — как сайт сохраняет чек-лист или выбор пользователя (ровно так работает эта Панель!)." },
+          { num: 60, title: "Практика Фазы 5: FAQ-переключатель + фильтр карточек", desc: "Добавить в свою учебную страницу (1) открывающийся/закрывающийся FAQ-вопрос по клику и (2) фильтр из 3 кнопок по 4 карточкам через data-category и classList.toggle('hidden')." }
+        ]
+      },
+      {
+        id: 6,
+        code: "ФАЗА 6",
+        title: "Анатомия коммерческих сайтов РФ и Копилка лучших фишек",
+        goal: "Понять бизнес-логику продающего сайта и каталога РФ, забрать лучшие UI-фишки из наших топ-проектов и выучить чек-лист сдачи клиенту.",
+        tools: "carz3 site · carz3 catalog · файл 04_ИДЕИ_И_ПАТТЕРНЫ",
+        prompt: `Привет! Фаза 5 (JavaScript, пункты 48–60) пройдена! Начинаем новый чат — ФАЗА 6: «Анатомия коммерческих сайтов РФ и Копилка лучших фишек» (пункты 61–65 из 01_БАЗА_КОДА.txt).
+
+Опирайся на загруженные источники: 02_CARZ3_SITE_КОД.txt, 03_CARZ3_CATALOG_КОД.txt и 04_ИДЕИ_И_ПАТТЕРНЫ_ИЗ_ТОП_ПРОЕКТОВ.txt!
+Покажи на конкретных примерах, как структура CarZ3 и лучшие фишки (калькулятор стоимости, блок доверия в Hero, бегущая строка, нижняя мобильная панель, Toast-уведомления, «щит» для карты) переносятся на сайты для российских компаний вроде строительства домов, бань, ремонта и каталогов.
+Идём по 2 пункта за шаг. После пункта [65] выдай готовое стартовое сообщение для Фазы 7!
+
+Начинай с пунктов [61] и [62].`,
+        items: [
+          { num: 61, title: "Воронка продающего сайта РФ на примере carz3 site", desc: "Порядок секций (Hero → Цифры → О компании → Каталог → Квиз → Этапы → Гарантии → Цена → Отзывы → FAQ → Заявка → Контакты) и перенос на нишу домов/услуг." },
+          { num: 62, title: "Архитектура интерактивного каталога / Telegram WebApp", desc: "Разбор carz3 catalog: поиск + двойной фильтр + карточки с aspect-ratio + модалка со свайпом фото + лайтбокс + кнопка «Написать в Telegram»." },
+          { num: 63, title: "Копилка 8 мощных UI/UX-фишек из наших топ-проектов", desc: "Калькулятор стоимости (м²/опции → цена), карточка рейтинга в Hero, бегущая строка (ticker), полоса скролла, нижняя мобильная панель, Toast-уведомления, копирование контакта в 1 клик, «щит» для карты." },
+          { num: 64, title: "Быстрая адаптация базы под нового клиента", desc: "Как на копии каталога за 15 минут сменить палитру в :root, переделать массив CARS под HOUSES (площадь, этажность, срок, цена) и обновить шаблон карточки." },
+          { num: 65, title: "Финальный чек-лист приёмки сайта перед сдачей клиенту", desc: "375px/768px/1440px без скролла вправо, 0 ошибок в Console, 0 битых фото 404 в Network, рабочие ссылки tel:/t.me, формы, модалки, title/description и фавикон." }
+        ]
+      },
+      {
+        id: 7,
+        code: "ФАЗА 7",
+        title: "Мастерство работы с ИИ-агентом и Справочниками",
+        goal: "Научиться чётко ставить задачи агенту Antigravity (без воды), грамотно сдавать ему ошибки из консоли и экономить лимиты.",
+        tools: "Antigravity IDE · Doka.guide · W3Schools · MDN",
+        prompt: `Привет! Фаза 6 закрыта (пункты 61–65). Начинаем новый чат — ФАЗА 7: «Мастерство работы с ИИ-агентом и Справочниками» (пункты 66–70 из 01_БАЗА_КОДА.txt).
+
+Мне не нужны «секретные волшебные промпты» — научи меня чётко, подробно и по-деловому формулировать задачи для ИИ-агента в Antigravity IDE (цель, файл/блок из DevTools, мобилка/ПК, границы, проверка ошибок в консоли), чтобы агент делал 80–90% работы идеально с первого раза!
+Дай реальные примеры «плохого vs сильного» запроса + потренируй меня на 2–3 практических кейсах (я сам сформулирую запрос агенту, а ты оценишь!).
+После пункта [70] выдай стартовое сообщение для Финального экзамена — Фазы 8!
+
+Начинай с пунктов [66] и [67].`,
+        items: [
+          { num: 66, title: "Формула сильной задачи для агента (6 кирпичиков)", desc: "Цель → Файл и класс/id из DevTools → Что сейчас и как должно стать → Поведение на ПК и мобилке → Что НЕ трогать → Проверка консоли и адаптива." },
+          { num: 67, title: "Протокол дебага с агентом через Console + скриншот", desc: "Нашёл баг → F12 (Console + при кривой вёрстке Ctrl+Shift+M) → скопировал ошибку → отправил агенту с требованием починить и перепроверить всю консоль." },
+          { num: 68, title: "Тактика экономии лимитов Pro (Gemini vs Antigravity)", desc: "Теория, идеи, тексты и разбор ошибок — в NotebookLM / 3–6 аккаунтах Gemini; правки файлов, примеры в carz3 и сборка — в Antigravity IDE." },
+          { num: 69, title: "Правило маленьких безопасных шагов", desc: "Делить сборку сайта на этапы (Каркас → Секции → Каталог/JS → Мобилка → Полировка) и проверять браузер после каждого шага." },
+          { num: 70, title: "Главные бесплатные справочники разработчика", desc: "Как за 15 секунд подсмотреть любой тег или CSS-свойство на Doka.guide (RU), W3Schools (Try it Yourself) и MDN Web Docs.", docs: [{ label: "Doka.guide", url: "https://doka.guide/" }, { label: "W3Schools", url: "https://www.w3schools.com/" }] }
+        ]
+      },
+      {
+        id: 8,
+        code: "ФАЗА 8",
+        title: "ФИНАЛЬНЫЙ ЭКЗАМЕН, «Забыл.txt» и Босс-задача БЕЗ ИИ",
+        goal: "Придумать с Gemini фейк-компании, собрать 2 сильных проекта в основном руками, закрыть все пробелы из Забыл.txt и пройти Финального Босса без ИИ!",
+        tools: "Вкладка «Экзамен и Забыл.txt» · Antigravity IDE · Gemini",
+        prompt: EXAM_BRAINSTORM_PROMPT,
+        items: [
+          { num: 71, title: "Придумать с Gemini 2–3 фейк-компании РФ и утвердить ТЗ", desc: "Выбрать ниши (например: каркасные дома, бани, ремонт или редизайн старой страницы) и утвердить список секций и фишек для Проекта №1 и Проекта №2." },
+          { num: 72, title: "ЭКЗАМЕН — Проект №1 (Лёгкий лендинг или редизайн 3–4 секций)", desc: "Шапка + Hero + 3–6 карточек услуг/домов + Форма. ИИ использовать минимально — 75%+ делаешь сам! Всё забытое сразу пиши в «Забыл.txt»." },
+          { num: 73, title: "ЭКЗАМЕН — Проект №2 (Объёмный сайт + интерактивный мини-каталог)", desc: "Уровень реального заказа в духе carz3: бургер-меню, блок доверия, каталог с фильтром/поиском, модалка, FAQ-аккордеон, форма с Toast, 375px адаптив и 0 ошибок Console. Всё забытое — в «Забыл.txt»!" },
+          { num: 74, title: "Разбор всех пробелов («Забыл.txt» → Gemini)", desc: "Отправить файл «Забыл.txt» + готовый Финальный промпт в Gemini, разобрать каждый забытый пункт с примерами, пока не станет понятно на 100%." },
+          { num: 75, title: "ФИНАЛЬНЫЙ БОСС (Общая задача средней сложности СТРОГО БЕЗ ИИ)", desc: "Получить от Gemini одну задачу, объединяющую ВСЕ пункты из «Забыл.txt», решить полностью БЕЗ ИИ (только ты, редактор, DevTools и при желании W3Schools/Doka) и сдать на проверку!" }
+        ]
+      }
+    ];
+
+    const SHORTCUTS = [
+      { keys: "Ctrl + F", title: "Поиск в открытом файле", desc: "Мгновенно найти заголовок, класс, тег или цену в текущем файле." },
+      { keys: "Ctrl + Shift + F", title: "Поиск по ВСЕМУ проекту", desc: "Главная суперсила: находит слово или класс сразу во всех папках и файлах!" },
+      { keys: "Ctrl + S", title: "Сохранить файл", desc: "Жми рефлекторно после каждой правки — без этого браузер не увидит изменений." },
+      { keys: "Ctrl + Z / Ctrl + Shift + Z", title: "Отменить / Вернуть", desc: "Сломал что-то? Одно нажатие Ctrl+Z мгновенно возвращает как было." },
+      { keys: "Ctrl + /", title: "Закомментировать код", desc: "Временно «выключить» строчку или блок кода, не удаляя его." },
+      { keys: "Alt + Z", title: "Перенос длинных строк", desc: "Чтобы длинный HTML/CSS не уходил далеко вправо за экран редактора." },
+      { keys: "Ctrl + P", title: "Быстро открыть файл", desc: "Начинаешь печатать index или style — и сразу прыгаешь в нужный файл." },
+      { keys: "Ctrl + H", title: "Найти и заменить", desc: "Быстро поменять старый телефон или название компании во всём файле." },
+      { keys: "F5 / Ctrl + Shift + R", title: "Обновить / Жёсткий сброс кэша", desc: "Если сохранил CSS/JS, а сайт не поменялся — жми Ctrl + Shift + R!" },
+      { keys: "F12 / Ctrl + Shift + I", title: "Открыть Chrome DevTools", desc: "Панель разработчика: Elements, Console (ошибки), Network." },
+      { keys: "Ctrl + Shift + C", title: "Выбрать элемент на сайте", desc: "Стрелочка в DevTools: ткнул в кнопку на экране → сразу увидел её код и классы." },
+      { keys: "Ctrl + Shift + M", title: "Режим мобильного вида 📱", desc: "Включает экран телефона (375px / 390px) прямо внутри DevTools для проверки адаптива!" }
+    ];
+
+    const EXAM_MILESTONES = [
+      { id: "ex1", title: "Утверждены с Gemini 2–3 фейк-компании и ТЗ для экзамена" },
+      { id: "ex2", title: "Проект №1 (Лёгкий) свёрстан руками (75%+ сам), проверен на 375px и 0 ошибок в Console" },
+      { id: "ex3", title: "Проект №2 (Объёмный сайт + каталог с фильтром, модалкой, FAQ и формой) собран и проверен" },
+      { id: "ex4", title: "Проект №3 (Бонус — редизайн старой страницы) выполнен (опционально)" },
+      { id: "ex5", title: "Все забытые и непонятные моменты честно записаны в «Забыл.txt»" },
+      { id: "ex6", title: "Файл «Забыл.txt» разобран с Gemini до полного понимания («Всё понял!»)" },
+      { id: "ex7", title: "Финальный Босс (средняя задача СТРОГО БЕЗ ИИ) решён самостоятельно и принят Gemini!" }
+    ];
+
+    /* =====================================================================
+       STATE & PERSISTENCE (localStorage)
+    ===================================================================== */
+    const STORAGE_KEY = "baza_koda_dashboard_v1";
+
+    function loadState() {
+      const defaults = {
+        checked: {},
+        openPhases: { 0: true },
+        activeTab: "roadmap",
+        theme: "dark",
+        examChecks: {},
+        forgotNotes: ""
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaults,
+          ...parsed,
+          checked: parsed.checked || {},
+          openPhases: parsed.openPhases || { 0: true },
+          examChecks: parsed.examChecks || {}
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    let state = loadState();
+    let currentFilter = "all";
+    let currentSearch = "";
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Не удалось сохранить в localStorage:", e);
+      }
+    }
+
+    /* =====================================================================
+       HELPERS: TOAST & CLIPBOARD (works on both https:// and file:///)
+    ===================================================================== */
+    function showToast(msg) {
+      const wrap = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        el.style.transition = "all 0.2s ease";
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyText(text, btnEl) {
+      const done = () => {
+        showToast("✓ Скопировано в буфер обмена!");
+        if (btnEl) {
+          const orig = btnEl.dataset.origLabel || btnEl.textContent;
+          btnEl.dataset.origLabel = orig;
+          btnEl.textContent = "✓ Скопировано!";
+          btnEl.classList.add("is-copied");
+          setTimeout(() => {
+            btnEl.textContent = orig;
+            btnEl.classList.remove("is-copied");
+          }, 1600);
+        }
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        onDone();
+      } catch (e) {
+        showToast("Не удалось скопировать автоматически — выдели текст вручную");
+      }
+      ta.remove();
+    }
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* =====================================================================
+       PROGRESS CALCULATIONS
+    ===================================================================== */
+    const ALL_ITEMS = PHASES.flatMap(p => p.items.map(it => ({ ...it, phaseId: p.id, phaseCode: p.code, phaseTitle: p.title })));
+
+    function getFirstUnchecked() {
+      return ALL_ITEMS.find(it => !state.checked[it.num]) || null;
+    }
+
+    function updateProgressSummary() {
+      const total = ALL_ITEMS.length;
+      const doneCount = ALL_ITEMS.filter(it => state.checked[it.num]).length;
+      const pct = Math.round((doneCount / total) * 100);
+      const completedPhases = PHASES.filter(p => p.items.every(it => state.checked[it.num])).length;
+      const nextItem = getFirstUnchecked();
+
+      document.getElementById("statDone").textContent = `${doneCount} / ${total}`;
+      document.getElementById("statPercent").textContent = `${pct}%`;
+      document.getElementById("statPhases").textContent = `${completedPhases} / ${PHASES.length}`;
+      document.getElementById("overallProgressFill").style.width = `${pct}%`;
+
+      if (nextItem) {
+        document.getElementById("statCurrentPhase").textContent = nextItem.phaseCode;
+        const numStr = String(nextItem.num).padStart(2, "0");
+        document.getElementById("nextStopText").innerHTML =
+          `<span>👉 Где ты остановился: <strong>${escHtml(nextItem.phaseCode)} · #${numStr} — ${escHtml(nextItem.title)}</strong></span>`;
+      } else {
+        document.getElementById("statCurrentPhase").textContent = "Готово! 🏆";
+        document.getElementById("nextStopText").innerHTML =
+          `<span>🎉 <strong>Все 75 пунктов закрыты!</strong> Ты прошёл всю базу и готов делать реальные проекты!</span>`;
+      }
+
+      // Update filter pill counts
+      document.querySelector('[data-filter="all"]').textContent = `Все (${total})`;
+      document.querySelector('[data-filter="todo"]').textContent = `Осталось (${total - doneCount})`;
+      document.querySelector('[data-filter="done"]').textContent = `Пройдено (${doneCount})`;
+    }
+
+    /* =====================================================================
+       RENDER ROADMAP (TAB 1)
+    ===================================================================== */
+    function renderRoadmap() {
+      const container = document.getElementById("phaseList");
+      const nextItem = getFirstUnchecked();
+      const q = currentSearch.trim().toLowerCase();
+      let html = "";
+      let visibleItemsTotal = 0;
+
+      PHASES.forEach(phase => {
+        const doneInPhase = phase.items.filter(it => state.checked[it.num]).length;
+        const totalInPhase = phase.items.length;
+        const phaseComplete = doneInPhase === totalInPhase;
+        const phasePct = Math.round((doneInPhase / totalInPhase) * 100);
+        const isCurrent = nextItem && nextItem.phaseId === phase.id;
+
+        const filteredItems = phase.items.filter(it => {
+          const isChecked = !!state.checked[it.num];
+          if (currentFilter === "todo" && isChecked) return false;
+          if (currentFilter === "done" && !isChecked) return false;
+          if (q) {
+            const hay = `${it.num} ${it.title} ${it.desc} ${phase.code} ${phase.title}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filteredItems.length === 0 && (q || currentFilter !== "all")) return;
+        visibleItemsTotal += filteredItems.length;
+
+        const isOpen = q ? true : !!state.openPhases[phase.id];
+        const cardClasses = [
+          "phase-card",
+          isOpen ? "is-open" : "",
+          phaseComplete ? "is-complete" : "",
+          isCurrent ? "is-current" : ""
+        ].filter(Boolean).join(" ");
+
+        const nextPhaseObj = PHASES.find(p => p.id === phase.id + 1);
+
+        html += `
+          <article class="${cardClasses}" data-phase-card="${phase.id}">
+            <div class="phase-head">
+              <div class="phase-head__row">
+                <div class="phase-head__left" data-toggle-phase="${phase.id}">
+                  <div class="phase-toggle-arrow">▶</div>
+                  <div>
+                    <div class="phase-badges">
+                      <span class="badge ${phaseComplete ? "badge--emerald" : "badge--gold"}">${escHtml(phase.code)}</span>
+                      ${phase.isFirst ? '<span class="badge badge--sky">🚀 Старт здесь</span>' : ""}
+                      ${isCurrent ? '<span class="badge badge--violet">● Сейчас здесь</span>' : ""}
+                      ${phaseComplete ? '<span class="badge badge--emerald">✓ Закрыта</span>' : ""}
+                      <span class="badge" style="background:var(--bg-code);color:var(--text-muted);">${escHtml(phase.tools)}</span>
+                    </div>
+                    <h2 class="phase-title">${escHtml(phase.title)}</h2>
+                    <div class="phase-goal">${escHtml(phase.goal)}</div>
+                  </div>
+                </div>
+
+                <div class="phase-actions">
+                  <button class="btn btn--gold btn--sm" data-copy-phase-prompt="${phase.id}" type="button">📋 Скопировать промпт</button>
+                  <a class="btn btn--violet btn--sm" href="https://notebooklm.google.com/" target="_blank" rel="noopener" title="Открыть NotebookLM в новой вкладке">📓 NotebookLM</a>
+                  <a class="btn btn--sky btn--sm" href="https://gemini.google.com/app" target="_blank" rel="noopener" title="Открыть Gemini в новой вкладке">✨ Gemini</a>
+                  <button class="btn btn--sm" data-toggle-all-phase="${phase.id}" type="button" title="Отметить или снять всю фазу">
+                    ${phaseComplete ? "↺ Снять фазу" : "☑ Вся фаза"}
+                  </button>
+                </div>
+              </div>
+
+              <div class="phase-progress-wrap">
+                <div class="phase-progress-bar">
+                  <div class="phase-progress-fill" style="width:${phasePct}%;"></div>
+                </div>
+                <div class="phase-progress-text">${doneInPhase} / ${totalInPhase} (${phasePct}%)</div>
+              </div>
+            </div>
+
+            <div class="phase-body">
+              <div class="prompt-drawer" data-prompt-drawer="${phase.id}">
+                <div class="prompt-drawer__head" data-toggle-drawer="${phase.id}">
+                  <span>👁️ <strong>Посмотреть стартовый промпт для нового чата (${escHtml(phase.code)})</strong></span>
+                  <span>Развернуть ▾</span>
+                </div>
+                <div class="prompt-drawer__content">
+                  <pre class="prompt-pre">${escHtml(phase.prompt)}</pre>
+                </div>
+              </div>
+
+              <div class="items-list">
+                ${filteredItems.map(it => {
+                  const checked = !!state.checked[it.num];
+                  const isNext = nextItem && nextItem.num === it.num;
+                  const numStr = String(it.num).padStart(2, "0");
+                  const docsHtml = (it.docs || []).map(d =>
+                    `<a class="doc-pill" href="${escHtml(d.url)}" target="_blank" rel="noopener">📖 ${escHtml(d.label)} ↗</a>`
+                  ).join("");
+                  return `
+                    <div class="item-row ${checked ? "is-checked" : ""} ${isNext ? "is-next" : ""}" id="item-${it.num}">
+                      <input type="checkbox" class="item-check" data-item-check="${it.num}" ${checked ? "checked" : ""} aria-label="Пункт ${numStr}">
+                      <div class="item-main" data-item-toggle="${it.num}">
+                        <div class="item-top">
+                          <span class="item-num">#${numStr}</span>
+                          <span class="item-title">${escHtml(it.title)}</span>
+                          ${isNext ? '<span class="badge badge--gold">👉 Следующий</span>' : ""}
+                        </div>
+                        <div class="item-desc">${escHtml(it.desc)}</div>
+                        ${docsHtml ? `<div class="item-links">${docsHtml}</div>` : ""}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="phase-footer-note">
+                ${nextPhaseObj
+                  ? `<span>🏁 Закончил <strong>${escHtml(phase.code)}</strong>? Открой <strong>НОВЫЙ чат</strong>, вставь сообщение перехода от Gemini (или промпт <strong>${escHtml(nextPhaseObj.code)}</strong>)!</span>
+                     <button class="btn btn--gold btn--sm" data-copy-phase-prompt="${nextPhaseObj.id}" type="button">📋 Промпт ${escHtml(nextPhaseObj.code)} →</button>`
+                  : `<span>🏆 Закончил проекты? Переходи во вкладку <strong>«Экзамен и Забыл.txt»</strong> для разбора пробелов и Финального Босса без ИИ!</span>
+                     <button class="btn btn--gold btn--sm" data-goto-tab="exam" type="button">🏆 К «Забыл.txt» →</button>`
+                }
+              </div>
+            </div>
+          </article>
+        `;
+      });
+
+      if (visibleItemsTotal === 0) {
+        html = `<div class="empty-msg">Ничего не найдено по текущему фильтру или поиску. Попробуй сбросить фильтр «Все».</div>`;
+      }
+
+      container.innerHTML = html;
+      updateProgressSummary();
+    }
+
+    /* =====================================================================
+       RENDER PROMPTS TAB (TAB 3)
+    ===================================================================== */
+    function renderPromptsTab() {
+      document.getElementById("sysPromptFull").textContent = SYSTEM_INSTRUCTION_FULL;
+      document.getElementById("sysPromptShort").textContent = SYSTEM_INSTRUCTION_SHORT;
+      document.getElementById("finalForgotPromptPreview").textContent =
+        FINAL_FORGOT_PROMPT_TEMPLATE.replace("{{NOTES}}", "[Здесь вставь всё содержимое своего файла Забыл.txt]");
+
+      const phaseBox = document.getElementById("allPhasePromptsContainer");
+      phaseBox.innerHTML = PHASES.map(p => `
+        <div class="prompt-card ${p.isFirst ? "prompt-card--highlight" : ""}">
+          <div class="prompt-card__head">
+            <div>
+              <div class="prompt-card__title">${p.isFirst ? "🚀 СООБЩЕНИЕ №1 (Первый чат) — " : ""}${escHtml(p.code)}: ${escHtml(p.title)}</div>
+              <div class="prompt-card__sub">Пункты ${String(p.items[0].num).padStart(2, "0")}–${String(p.items[p.items.length - 1].num).padStart(2, "0")} · Отправляй в свежем чате</div>
+            </div>
+            <div class="prompt-card__btns">
+              <button class="btn btn--gold btn--sm" data-copy-phase-prompt="${p.id}" type="button">📋 Скопировать</button>
+              <a class="btn btn--violet btn--sm" href="https://notebooklm.google.com/" target="_blank" rel="noopener">📓 NotebookLM</a>
+              <a class="btn btn--sky btn--sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">✨ Gemini</a>
+            </div>
+          </div>
+          <pre class="prompt-pre">${escHtml(p.prompt)}</pre>
+        </div>
+      `).join("");
+
+      const agentBox = document.getElementById("agentPromptsContainer");
+      agentBox.innerHTML = AGENT_PROMPTS.map((ap, idx) => `
+        <div class="prompt-card">
+          <div class="prompt-card__head">
+            <div>
+              <div class="prompt-card__title">${escHtml(ap.title)}</div>
+              <div class="prompt-card__sub">${escHtml(ap.sub)}</div>
+            </div>
+            <div class="prompt-card__btns">
+              <button class="btn btn--emerald btn--sm" data-copy-agent="${idx}" type="button">📋 Скопировать для Antigravity</button>
+            </div>
+          </div>
+          <pre class="prompt-pre">${escHtml(ap.text)}</pre>
+        </div>
+      `).join("");
+    }
+
+    /* =====================================================================
+       RENDER SHORTCUTS (TAB 4) & EXAM CHECKLIST (TAB 5)
+    ===================================================================== */
+    function renderShortcuts() {
+      document.getElementById("shortcutsGrid").innerHTML = SHORTCUTS.map(s => `
+        <div class="shortcut-row">
+          <div class="shortcut-desc">
+            <strong>${escHtml(s.title)}</strong>
+            ${escHtml(s.desc)}
+          </div>
+          <span class="kbd">${escHtml(s.keys)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderExamTab() {
+      const box = document.getElementById("examChecklist");
+      box.innerHTML = EXAM_MILESTONES.map((m, idx) => {
+        const checked = !!state.examChecks[m.id];
+        return `
+          <div class="item-row ${checked ? "is-checked" : ""}">
+            <input type="checkbox" class="item-check" data-exam-check="${m.id}" ${checked ? "checked" : ""}>
+            <div class="item-main" data-exam-toggle="${m.id}">
+              <div class="item-top">
+                <span class="item-num">Шаг ${idx + 1}</span>
+                <span class="item-title">${escHtml(m.title)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const ta = document.getElementById("forgotTextarea");
+      if (ta.value !== state.forgotNotes) {
+        ta.value = state.forgotNotes || "";
+      }
+    }
+
+    /* =====================================================================
+       TABS & THEME SWITCHING
+    ===================================================================== */
+    function setActiveTab(tabId) {
+      state.activeTab = tabId;
+      saveState();
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("is-active", panel.id === `tab-${tabId}`);
+      });
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("themeToggle").textContent = theme === "dark" ? "☀️" : "🌙";
+      state.theme = theme;
+      saveState();
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+    ===================================================================== */
+    // Tab navigation
+    document.querySelector(".tabs-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (btn) setActiveTab(btn.dataset.tab);
+    });
+
+    // Theme toggle
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(state.theme === "dark" ? "light" : "dark");
+    });
+
+    // Search & Filters on Roadmap
+    document.getElementById("roadmapSearch").addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderRoadmap();
+    });
+
+    document.querySelectorAll(".pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll(".pill-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        renderRoadmap();
+      });
+    });
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      PHASES.forEach(p => { state.openPhases[p.id] = true; });
+      saveState();
+      renderRoadmap();
+    });
+
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      PHASES.forEach(p => { state.openPhases[p.id] = false; });
+      saveState();
+      renderRoadmap();
+    });
+
+    // Jump to first unchecked item
+    document.getElementById("jumpNextBtn").addEventListener("click", () => {
+      const next = getFirstUnchecked();
+      if (!next) {
+        showToast("🎉 Все 75 пунктов уже пройдены!");
+        return;
+      }
+      currentFilter = "all";
+      currentSearch = "";
+      document.getElementById("roadmapSearch").value = "";
+      document.querySelectorAll(".pill-btn").forEach(b => b.classList.toggle("is-active", b.dataset.filter === "all"));
+      state.openPhases[next.phaseId] = true;
+      saveState();
+      renderRoadmap();
+      setTimeout(() => {
+        const el = document.getElementById(`item-${next.num}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 60);
+    });
+
+    // Quick copy Message #1
+    document.getElementById("copyFirstMsgBtn").addEventListener("click", (e) => {
+      copyText(PHASES[0].prompt, e.currentTarget);
+    });
+
+    // Delegated clicks inside main (phases, checkboxes, prompt copies, drawers)
+    document.querySelector(".main").addEventListener("click", (e) => {
+      // Do not hijack link clicks inside item rows
+      if (e.target.closest("a")) return;
+
+      const copyTargetBtn = e.target.closest("[data-copy-target]");
+      if (copyTargetBtn) {
+        const target = document.getElementById(copyTargetBtn.dataset.copyTarget);
+        if (target) copyText(target.textContent, copyTargetBtn);
+        return;
+      }
+
+      const copyPhaseBtn = e.target.closest("[data-copy-phase-prompt]");
+      if (copyPhaseBtn) {
+        const pid = Number(copyPhaseBtn.dataset.copyPhasePrompt);
+        const phase = PHASES.find(p => p.id === pid);
+        if (phase) copyText(phase.prompt, copyPhaseBtn);
+        return;
+      }
+
+      const copyAgentBtn = e.target.closest("[data-copy-agent]");
+      if (copyAgentBtn) {
+        const idx = Number(copyAgentBtn.dataset.copyAgent);
+        if (AGENT_PROMPTS[idx]) copyText(AGENT_PROMPTS[idx].text, copyAgentBtn);
+        return;
+      }
+
+      const gotoTabBtn = e.target.closest("[data-goto-tab]");
+      if (gotoTabBtn) {
+        setActiveTab(gotoTabBtn.dataset.gotoTab);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const toggleDrawer = e.target.closest("[data-toggle-drawer]");
+      if (toggleDrawer) {
+        const drawer = toggleDrawer.closest(".prompt-drawer");
+        drawer.classList.toggle("is-open");
+        return;
+      }
+
+      const toggleAllPhaseBtn = e.target.closest("[data-toggle-all-phase]");
+      if (toggleAllPhaseBtn) {
+        const pid = Number(toggleAllPhaseBtn.dataset.toggleAllPhase);
+        const phase = PHASES.find(p => p.id === pid);
+        if (phase) {
+          const allDone = phase.items.every(it => state.checked[it.num]);
+          phase.items.forEach(it => { state.checked[it.num] = !allDone; });
+          saveState();
+          renderRoadmap();
+          showToast(allDone ? `Сняты галочки с ${phase.code}` : `🎉 ${phase.code} отмечена как пройденная!`);
+        }
+        return;
+      }
+
+      const togglePhaseHead = e.target.closest("[data-toggle-phase]");
+      if (togglePhaseHead) {
+        const pid = Number(togglePhaseHead.dataset.togglePhase);
+        state.openPhases[pid] = !state.openPhases[pid];
+        saveState();
+        renderRoadmap();
+        return;
+      }
+
+      const itemToggle = e.target.closest("[data-item-toggle]");
+      if (itemToggle) {
+        const num = Number(itemToggle.dataset.itemToggle);
+        state.checked[num] = !state.checked[num];
+        saveState();
+        renderRoadmap();
+        return;
+      }
+
+      const examToggle = e.target.closest("[data-exam-toggle]");
+      if (examToggle) {
+        const id = examToggle.dataset.examToggle;
+        state.examChecks[id] = !state.examChecks[id];
+        saveState();
+        renderExamTab();
+        return;
+      }
+    });
+
+    // Checkbox direct change events
+    document.querySelector(".main").addEventListener("change", (e) => {
+      if (e.target.matches("[data-item-check]")) {
+        const num = Number(e.target.dataset.itemCheck);
+        state.checked[num] = e.target.checked;
+        saveState();
+        renderRoadmap();
+      }
+      if (e.target.matches("[data-exam-check]")) {
+        const id = e.target.dataset.examCheck;
+        state.examChecks[id] = e.target.checked;
+        saveState();
+        renderExamTab();
+      }
+    });
+
+    /* =====================================================================
+       EXAM & FORGOT.TXT INTERACTIVE BUILDER
+    ===================================================================== */
+    document.getElementById("copyExamBrainstormBtn").addEventListener("click", (e) => {
+      copyText(EXAM_BRAINSTORM_PROMPT, e.currentTarget);
+    });
+
+    const forgotTa = document.getElementById("forgotTextarea");
+    const forgotQuickInput = document.getElementById("forgotQuickInput");
+
+    forgotTa.addEventListener("input", () => {
+      state.forgotNotes = forgotTa.value;
+      saveState();
+    });
+
+    function addQuickForgotItem() {
+      const val = forgotQuickInput.value.trim();
+      if (!val) return;
+      const lines = (forgotTa.value || "").split("\n").map(l => l.trim()).filter(Boolean);
+      const nextNum = lines.length + 1;
+      const newLine = `${nextNum}. ${val}`;
+      forgotTa.value = lines.length ? `${lines.join("\n")}\n${newLine}` : newLine;
+      state.forgotNotes = forgotTa.value;
+      saveState();
+      forgotQuickInput.value = "";
+      showToast("📝 Добавлено в «Забыл.txt»");
+    }
+
+    document.getElementById("addForgotItemBtn").addEventListener("click", addQuickForgotItem);
+    forgotQuickInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addQuickForgotItem(); }
+    });
+
+    document.getElementById("copyFinalWithNotesBtn").addEventListener("click", (e) => {
+      const notes = (forgotTa.value || "").trim();
+      if (!notes) {
+        showToast("⚠️ Сначала добавь хотя бы 1 пункт в «Забыл.txt»!");
+        forgotQuickInput.focus();
+        return;
+      }
+      const merged = FINAL_FORGOT_PROMPT_TEMPLATE.replace("{{NOTES}}", notes);
+      copyText(merged, e.currentTarget);
+    });
+
+    document.getElementById("downloadForgotBtn").addEventListener("click", () => {
+      const notes = (forgotTa.value || "").trim() || "1. (пока пусто — дописывай сюда всё, что забыл во время экзамена)";
+      const content =
+`================================================================================
+ФАЙЛ «ЗАБЫЛ.TXT» — МОЙ СПИСОК ПРОБЕЛОВ НА ФИНАЛЬНОМ ЭКЗАМЕНЕ (ФАЗА 8)
+================================================================================
+${notes}
+`;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Забыл.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("⬇️ Файл «Забыл.txt» скачан!");
+    });
+
+    document.getElementById("clearForgotBtn").addEventListener("click", () => {
+      if (!forgotTa.value.trim()) return;
+      if (confirm("Точно очистить весь список «Забыл.txt»?")) {
+        forgotTa.value = "";
+        state.forgotNotes = "";
+        saveState();
+        showToast("Список очищен");
+      }
+    });
+
+    /* =====================================================================
+       BACKUP MODAL (EXPORT / IMPORT / RESET)
+    ===================================================================== */
+    const backupModal = document.getElementById("backupModal");
+    document.getElementById("backupBtn").addEventListener("click", () => backupModal.classList.add("is-open"));
+    document.getElementById("closeBackupModal").addEventListener("click", () => backupModal.classList.remove("is-open"));
+    backupModal.addEventListener("click", (e) => { if (e.target === backupModal) backupModal.classList.remove("is-open"); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") backupModal.classList.remove("is-open"); });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "progress-baza-koda.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("💾 Копия прогресса скачана!");
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (typeof parsed !== "object" || !parsed.checked) throw new Error("bad format");
+          state = {
+            checked: parsed.checked || {},
+            openPhases: parsed.openPhases || { 0: true },
+            activeTab: parsed.activeTab || "roadmap",
+            theme: parsed.theme || "dark",
+            examChecks: parsed.examChecks || {},
+            forgotNotes: parsed.forgotNotes || ""
+          };
+          saveState();
+          applyTheme(state.theme);
+          renderRoadmap();
+          renderExamTab();
+          setActiveTab(state.activeTab);
+          backupModal.classList.remove("is-open");
+          showToast("✅ Прогресс успешно восстановлен!");
+        } catch (err) {
+          showToast("❌ Неверный файл копии прогресса");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+      e.target.value = "";
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (confirm("Точно сбросить ВСЕ галочки прогресса? (Записи Забыл.txt останутся)")) {
+        state.checked = {};
+        state.examChecks = {};
+        state.openPhases = { 0: true };
+        saveState();
+        renderRoadmap();
+        renderExamTab();
+        backupModal.classList.remove("is-open");
+        showToast("Прогресс сброшен на 0%");
+      }
+    });
+
+    /* =====================================================================
+       INIT
+    ===================================================================== */
+    applyTheme(state.theme || "dark");
+    renderRoadmap();
+    renderPromptsTab();
+    renderShortcuts();
+    renderExamTab();
+    setActiveTab(state.activeTab || "roadmap");
+  </script>
+</body>
+</html>
